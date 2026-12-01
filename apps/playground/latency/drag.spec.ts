@@ -72,11 +72,13 @@ async function measure(baseURL: string, info: TestInfo, consumer: Consumer, obse
   }
 }
 
-// The job's first browser launch pays cold-machine costs (disk, shader and code caches) that
-// once inflated a baseline cell by ~550 ms on a hosted Intel Mac; discard one capture first.
-test("warm-up capture (discarded)", async ({ baseURL }, info) => {
-  await measure(baseURL!, info, "app-kit", false, 0);
-});
+// Each page's first load pays per-job costs (Vite's lazy module transforms, OS file and GPU driver
+// caches) that once inflated a baseline cell by ~550 ms on a hosted Intel Mac; discard them.
+for (const consumer of ["app-kit", "standalone"] as const) {
+  test(`warm-up ${consumer} capture (discarded)`, async ({ baseURL }, info) => {
+    await measure(baseURL!, info, consumer, false, 0);
+  });
+}
 
 for (let repeat = 0; repeat < repetitions; repeat++) {
   // Alternate order to expose ordering/warm-machine effects; every cell starts a fresh browser.
