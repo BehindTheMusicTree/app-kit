@@ -9,18 +9,23 @@ const genre = { uuid: "00000000-0000-4000-8000-000000000001", name: "Jazz" };
 const playlist = { uuid: "00000000-0000-4000-8000-000000000002", name: "Jazz" };
 const counts = { genreOnlyTracksCount: 1, genreAndSubgenresTracksCount: { all: 1 } };
 const tree = ReferenceGenrePlaylistSchema.parse([{
-  ...playlist, ...counts, criteria: genre, parent: null, root: playlist,
-  catalogue: counts, tracksCount: 1, createdOn: "2026-01-01T00:00:00Z",
-  updatedOn: null, isUnacceptedRoot: false,
+  ...playlist, ...counts, parent: null, root: playlist,
+  criteria: {
+    ...genre, wikidataId: null, parent: null, createdOn: "2026-01-01T00:00:00Z", side: "core",
+    primaryParents: [], secondaryParents: [],
+  },
+  catalogue: counts, tracksCount: 1, songsCount: 1, createdOn: "2026-01-01T00:00:00Z",
+  updatedOn: null, isUnacceptedRoot: false, isUmbrella: false, scene: null,
 }]);
 const detail = ReferenceGenreDetailedSchema.parse({
-  ...genre, summary: "Jazz summary.", parent: null, root: genre,
+  ...genre, wikidataId: null, summary: "Jazz summary.", parent: null, root: { ...genre, wikidataId: null },
   children: [], ascendants: [], catalogue: counts,
-  criteriaPlaylist: { ...playlist, ...counts }, essentialSongs: [],
-  tracksCount: 1, updatedOn: null,
+  criteriaPlaylist: { ...playlist, ...counts }, essentialSongs: [], side: null,
+  tracksCount: 1, createdOn: "2026-01-01T00:00:00Z", updatedOn: null,
 });
 const overview = CriteriaOverviewSchema.parse({
   ...genre, summary: "Jazz summary.", description: null, summarySourceUrl: null,
+  side: null, essentialSongs: [],
 });
 
 for (const width of [390, 639, 640, 767]) {
