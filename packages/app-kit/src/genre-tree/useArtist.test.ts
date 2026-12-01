@@ -15,7 +15,7 @@ vi.mock("../transport/lib/use-query-with-parse", () => ({
 }));
 
 import { useArtist } from "./useArtist";
-import { ArtistDetailedSchema } from "./schemas/artist-detailed";
+import { ReferenceArtistSchema } from "./schemas/reference-artist";
 import { BackendError } from "../transport/app-errors/app-error";
 import { ErrorCode } from "../transport/app-errors/app-error-codes";
 
@@ -49,7 +49,7 @@ describe("useArtist", () => {
     const options = useQueryWithParseMock.mock.calls[0][0];
 
     expect(options.queryKey).toEqual(["artist", uuid]);
-    expect(options.schema).toBe(ArtistDetailedSchema);
+    expect(options.schema).toBe(ReferenceArtistSchema);
     expect(options.enabled).toBe(true);
     await options.queryFn();
     expect(fetchMock).toHaveBeenCalledWith(`artists/${uuid}/`, true, false);
