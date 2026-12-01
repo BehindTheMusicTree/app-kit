@@ -64,7 +64,6 @@ async function measure(baseURL: string, info: TestInfo, consumer: Consumer, obse
         commandLine: server.process().spawnargs,
         system: await session.send("SystemInfo.getInfo"),
         disableGpu: disableGpu === "1", trace: process.env.DRAG_DIAGNOSTIC_TRACE === "1",
-        promoteStage: process.env.DRAG_DIAGNOSTIC_PROMOTE_STAGE === "1",
       }, null, 2));
     } finally { await session.detach(); }
     return await capture(browser, baseURL, consumer, dose, observe, installRoutes, info);
