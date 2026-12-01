@@ -88,7 +88,7 @@ jobs:
       matrix:
         runner: [ubuntu-latest, macos-15-intel, macos-15]
     runs-on: ${{ matrix.runner }}
-    # Five calibrated suites and four trace phases run sequentially; Intel macOS takes about 45 min.
+    # Five calibrated suites and four trace phases run sequentially; Intel macOS took 35–43 min.
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
