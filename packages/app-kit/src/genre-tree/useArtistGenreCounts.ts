@@ -10,7 +10,7 @@ import { ArtistGenreCountSchema } from "./schemas/artist-genre-count";
 import { toArtistUuid } from "./schemas/ids";
 import { artistEndpoints, artistQueryKeys } from "./api/artists";
 
-/** The artist's footprint on the canonical tree (sparse: non-zero genre playlists only). Idle while `artistUuid` is null or malformed, with no request. */
+/** The artist's footprint on the global tree (sparse: non-zero genre playlists only). Idle while `artistUuid` is null or malformed, with no request. */
 export function useArtistGenreCounts(artistUuid: string | null, getBackendBaseUrl: () => string) {
   const { fetch } = useFetchWrapper(getBackendBaseUrl);
   const id = toArtistUuid(artistUuid);

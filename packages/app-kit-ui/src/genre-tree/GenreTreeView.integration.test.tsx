@@ -114,7 +114,7 @@ vi.mock("./GenrePlaylistTracks", () => ({
 }));
 
 
-const counts = { genreOnlyTracksCount: 3, genreAndSubgenresTracksCount: { canonical: 3, regional: 3, all: 3 } };
+const counts = { genreOnlyTracksCount: 3, genreAndSubgenresTracksCount: { global: 3, regional: 3, all: 3 } };
 
 const playlists = [
   { uuid: "pop", name: "Mainstream Pop", root: { uuid: "pop" }, parent: null, tracksCount: 3, ...counts, criteria: { uuid: makeGenreUuid("pop-criteria"), name: "Mainstream Pop" } },

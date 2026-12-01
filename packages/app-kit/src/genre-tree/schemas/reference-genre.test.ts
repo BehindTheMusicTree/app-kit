@@ -4,7 +4,7 @@ import { ArtistGenreCountSchema } from "./artist-genre-count";
 import { CriteriaPlaylistMinimumSchema } from "./criteria-playlist/minimum";
 
 const identity = { uuid: "ec29efb8-3fc6-4e3b-9f24-98e9974d7979", name: "Jazz" };
-const counts = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { canonical: 139, regional: 2, all: 140 } };
+const counts = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global: 139, regional: 2, all: 140 } };
 const playlist = {
   ...identity, ...counts, catalogue: counts, criteria: identity, parent: null, root: identity,
   tracksCount: 139, createdOn: "2026-01-01T00:00:00Z", updatedOn: null, isUnacceptedRoot: false,

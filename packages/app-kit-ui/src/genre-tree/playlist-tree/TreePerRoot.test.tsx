@@ -67,7 +67,7 @@ const genrePlaylist: CriteriaPlaylistSimple = {
   root: { uuid: playlistUuid, name: "Electronic" },
   tracksCount: 3,
   genreOnlyTracksCount: 0,
-  genreAndSubgenresTracksCount: { canonical: 3, regional: 0, all: 3 },
+  genreAndSubgenresTracksCount: { global: 3, regional: 0, all: 3 },
   viewsCount: 0,
   createdOn: "2026-06-20T20:24:17.718222Z",
   updatedOn: "2026-06-20T20:24:17.718222Z",
@@ -172,7 +172,7 @@ describe("GenrePlaylistTreePerRoot", () => {
 
       capturedProps!.onPlayPause!(playlistUuid);
 
-      expect(playNewTrackListFromGenrePlaylist).toHaveBeenCalledWith(genrePlaylist, "reference", { selection: { coverage: "genreAndSubgenres", subgenres: "canonical" } });
+      expect(playNewTrackListFromGenrePlaylist).toHaveBeenCalledWith(genrePlaylist, "reference", { selection: { coverage: "genreAndSubgenres", subgenres: "global" } });
     });
 
     it("logs an error and shows a popup when loading the tracks fails", async () => {
@@ -194,7 +194,7 @@ describe("GenrePlaylistTreePerRoot", () => {
     });
 
     it("does nothing for an empty genre playlist", () => {
-      renderTree([{ ...genrePlaylist, tracksCount: 0, genreAndSubgenresTracksCount: { canonical: 0, regional: 0, all: 0 } }]);
+      renderTree([{ ...genrePlaylist, tracksCount: 0, genreAndSubgenresTracksCount: { global: 0, regional: 0, all: 0 } }]);
 
       capturedProps!.onPlayPause!(playlistUuid);
 

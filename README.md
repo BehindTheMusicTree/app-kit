@@ -36,14 +36,14 @@ Pieces are decoupled from any single app: `PlayerProvider` takes an injected `lo
 ## Genre music summaries
 
 Reference genre detail and tree hooks require separate catalogue and playlist counts:
-`genreOnlyTracksCount` and `genreAndSubgenresTracksCount`. Canonical genres expose inclusive
-`canonical`, `regional`, and `all` counts; regional genres expose `all`. Inclusive counts already
+`genreOnlyTracksCount` and `genreAndSubgenresTracksCount`. Global genres expose inclusive
+`global`, `regional`, and `all` counts; regional genres expose `all`. Inclusive counts already
 contain the genre itself, and `all` is a deduplicated union. Personal playlists retain their
 existing count contract.
 
 `GenreMusicSelection` selects `genreOnly` or `genreAndSubgenres` with a subgenre scope. Use
 `genreMusicCount` for the corresponding count and `genreMusicQueryParams` for API parameters.
-Reference playback defaults to canonical subgenres for canonical genres and all subgenres for
+Reference playback defaults to global subgenres for global genres and all subgenres for
 regional genres. Playlist playback intersects actual members, including when filtered by artist;
 the detail panel's song list describes the catalogue. Catalogue row playback uses
 `playNewTrackListFromGenreCatalogue` (or the artist catalogue when filtered), so a playable

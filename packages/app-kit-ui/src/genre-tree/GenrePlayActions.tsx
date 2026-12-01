@@ -17,7 +17,7 @@ import { TreeMarkIcon } from "./TreeMarkIcon";
 type PlayIconKind = "play" | "tree" | "map" | "tree-map";
 type PlayOption = { key: string; label: string; icon: PlayIconKind; selection?: GenreMusicSelection; count: number };
 
-/** The play triangle is the same on every button; the scope's glyphs (tree = canonical genres, map = regional genres) stay faint behind it so it reads first. "All" joins the left half of the tree and the right half of the globe at the centre. */
+/** The play triangle is the same on every button; the scope's glyphs (tree = global genres, map = regional genres) stay faint behind it so it reads first. "All" joins the left half of the tree and the right half of the globe at the centre. */
 function PlayIcon({ kind }: { kind: PlayIconKind }) {
   return (
     <span aria-hidden="true" className="relative flex items-center justify-center w-5 h-5">
@@ -39,12 +39,12 @@ function playOptions(playlist: PlayableGenrePlaylist): PlayOption[] {
   if (!("genreOnlyTracksCount" in playlist)) return [{ key: "all", label: "Play", icon: "play", count: playlist.tracksCount }];
   const direct: PlayOption = { key: "direct", label: "Genre", icon: "play", selection: { coverage: "genreOnly" }, count: genreMusicCount(playlist, { coverage: "genreOnly" }) };
   const scopes = playlist.genreAndSubgenresTracksCount;
-  const inclusive = (label: string, icon: PlayIconKind, subgenres: "canonical" | "regional" | "all"): PlayOption => {
+  const inclusive = (label: string, icon: PlayIconKind, subgenres: "global" | "regional" | "all"): PlayOption => {
     const selection: GenreMusicSelection = { coverage: "genreAndSubgenres", subgenres };
     return { key: subgenres, label, icon, selection, count: genreMusicCount(playlist, selection) };
   };
-  return "canonical" in scopes
-    ? [direct, inclusive("Canonical", "tree", "canonical"), inclusive("Regional", "map", "regional"), inclusive("All", "tree-map", "all")]
+  return "global" in scopes
+    ? [direct, inclusive("Global", "tree", "global"), inclusive("Regional", "map", "regional"), inclusive("All", "tree-map", "all")]
     : [direct, inclusive("All", "map", "all")];
 }
 

@@ -3,7 +3,7 @@ import { test as base, expect } from "@playwright/test";
 export const pop = "10000000-0000-4000-8000-000000000001";
 export const rock = "10000000-0000-4000-8000-000000000002";
 export const artistUuid = "10000000-0000-4000-8000-000000000003";
-const counts = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { canonical: 0, regional: 0, all: 0 } };
+const counts = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global: 0, regional: 0, all: 0 } };
 const genres = [{ uuid: pop, name: "Picture Pop" }, { uuid: rock, name: "Imageless Rock" }];
 const playlists = genres.map((genre, index) => {
   const uuid = `20000000-0000-4000-8000-00000000000${index + 1}`;
@@ -13,7 +13,7 @@ const playlists = genres.map((genre, index) => {
 });
 const image = { url: "https://images.test/cover.svg", pageUrl: "https://commons.wikimedia.org/wiki/File:Fixture.jpg",
   author: "Fixture photographer", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/" };
-const searchGenres = genres.map((genre, index) => ({ ...genre, wikidataId: null, treeName: "canonical",
+const searchGenres = genres.map((genre, index) => ({ ...genre, wikidataId: null, treeName: "global",
   genrePlaylistUuid: playlists[index].uuid, root: genre, isUmbrella: false, viewsCount: 0 }));
 const emptyPage = { overallTotal: 0, results: [], page: 1, pageSize: 50, totalPages: 0, next: null, previous: null };
 

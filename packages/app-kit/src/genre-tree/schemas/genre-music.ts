@@ -5,10 +5,10 @@ import { CriteriaPlaylistMinimumSchema } from "./criteria-playlist/minimum";
 const CountSchema = z.number().int().nonnegative();
 
 export const SubgenreCountsSchema = z.union([
-  z.object({ canonical: CountSchema, regional: CountSchema, all: CountSchema }).strict(),
+  z.object({ global: CountSchema, regional: CountSchema, all: CountSchema }).strict(),
   z.object({ all: CountSchema }).strict(),
 ]).refine(
-  (counts) => !("canonical" in counts) || (counts.all >= counts.canonical && counts.all >= counts.regional),
+  (counts) => !("global" in counts) || (counts.all >= counts.global && counts.all >= counts.regional),
   "The combined count must include both scoped selections",
 );
 
@@ -29,7 +29,7 @@ export const GenrePlaylistSummarySchema = CriteriaPlaylistMinimumSchema.extend(G
   .brand<"GenrePlaylistSummary">();
 
 export const GenreCoverageSchema = z.enum(["genreOnly", "genreAndSubgenres"]);
-export const SubgenreScopeSchema = z.enum(["canonical", "regional", "all"]);
+export const SubgenreScopeSchema = z.enum(["global", "regional", "all"]);
 
 export type GenreCatalogueCounts = z.infer<typeof GenreCatalogueCountsSchema>;
 export type GenrePlaylistSummary = z.infer<typeof GenrePlaylistSummarySchema>;

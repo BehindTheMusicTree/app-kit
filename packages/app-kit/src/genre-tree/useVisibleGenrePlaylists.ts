@@ -16,7 +16,7 @@ export interface UseVisibleGenrePlaylistsOptions {
 }
 
 /**
- * The tree the user can navigate: always the whole canonical tree. When `artistUuid` is set it
+ * The tree the user can navigate: always the whole global tree. When `artistUuid` is set it
  * carries the artist's counts and `focusUuids` names their footprint (undefined otherwise); genres
  * outside it stay navigable and renderers draw them muted. While the artist's counts load the
  * current tree stays (with the previous artist's projection) and `isFetching` is true; `isLoading`

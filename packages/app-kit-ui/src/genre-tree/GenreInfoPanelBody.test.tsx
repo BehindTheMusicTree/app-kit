@@ -10,9 +10,9 @@ vi.mock("@behindthemusictree/app-kit/player", () => ({
 }));
 vi.mock("./GenreDetailExtras", () => ({ GenreDetailExtras: () => null }));
 
-const counts = (direct: number, canonical: number) => ({
+const counts = (direct: number, global: number) => ({
   genreOnlyTracksCount: direct,
-  genreAndSubgenresTracksCount: { canonical, regional: direct, all: canonical },
+  genreAndSubgenresTracksCount: { global, regional: direct, all: global },
 });
 
 function renderPanel(playlistCount: number) {
@@ -39,22 +39,22 @@ describe("GenreInfoPanelBody music populations", () => {
   it("offers a Play button per scope with its playable count, in order", () => {
     renderPanel(139);
     const names = screen.getAllByRole("button").map((button) => button.textContent);
-    expect(names).toEqual(["Genre0", "Canonical139", "Regional0", "All139"]);
+    expect(names).toEqual(["Genre0", "Global139", "Regional0", "All139"]);
   });
 
   it("plays the clicked scope", () => {
     const { play, playlist } = renderPanel(139);
     fireEvent.click(screen.getByRole("button", { name: /^All/ }));
     expect(play).toHaveBeenCalledWith(playlist, { coverage: "genreAndSubgenres", subgenres: "all" });
-    fireEvent.click(screen.getByRole("button", { name: /^Canonical139/ }));
-    expect(play).toHaveBeenLastCalledWith(playlist, { coverage: "genreAndSubgenres", subgenres: "canonical" });
+    fireEvent.click(screen.getByRole("button", { name: /^Global139/ }));
+    expect(play).toHaveBeenLastCalledWith(playlist, { coverage: "genreAndSubgenres", subgenres: "global" });
   });
 
   it("keeps an empty scope visible but disabled", () => {
     renderPanel(139);
     expect(screen.getByRole("button", { name: /^Genre/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /^Regional/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /^Canonical139/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^Global139/ })).toBeEnabled();
   });
 
   it("disables every Play button for an empty playlist even when the catalogue has songs", () => {
