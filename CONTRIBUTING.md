@@ -184,19 +184,14 @@ physical-display latency; CI results cannot establish the cause of a local-only 
 For browser/backend experiments without local browser storage, manually dispatch `Drag latency
 diagnostic` with `experiment=true` and `order=full-first` or `shell-first`. Each Linux, Intel macOS
 and ARM macOS job runs sequentially: full and Shell calibrated suites in the selected order, full
-Chromium with `--disable-gpu`, full Chromium with the wheel content composited before the gesture,
-then full Chromium restored to its default arguments. All five suites retain both consumers, two fresh launches per cell, injected-delay calibration, audit
+Chromium with `--disable-gpu`, then full Chromium restored to its default arguments. All four suites retain both consumers, two fresh launches per cell, injected-delay calibration, audit
 assertions and the unchanged 100 ms budget. Failures are preserved; later phases still run and
 any failure makes the experiment job fail. There are no retries.
 
-Four additional phases capture rendering traces for default full Chromium, full Chromium with
-the wheel content composited in advance, GPU-disabled full Chromium and Shell using only unobserved
+Three additional phases capture rendering traces for default full Chromium, GPU-disabled full Chromium and Shell using only unobserved
 zero-dose baselines. Those filtered phases do not run
 the calibration audit or budget; compare them with the complete untraced suites to assess
-instrumentation effects. `DRAG_DIAGNOSTIC_DISABLE_GPU=1`, `DRAG_DIAGNOSTIC_TRACE=1` and
-`DRAG_DIAGNOSTIC_PROMOTE_STAGE=1` (injects `will-change: transform` on `.gtv-wheel-stage`, the static wheel
-content inside the moving stage wrapper, once the tree is loaded, so the wrapper promoted at drag
-start has no content left to rasterize) select these diagnostic
+instrumentation effects. `DRAG_DIAGNOSTIC_DISABLE_GPU=1` and `DRAG_DIAGNOSTIC_TRACE=1` select these diagnostic
 options; omit them or use `0` to disable them. Every tree capture records
 browser arguments, version and `SystemInfo.getInfo` in `environment.json`. Verify the effective
 backend: disabling GPU is an intervention, not proof of which backend is active or of causality.
