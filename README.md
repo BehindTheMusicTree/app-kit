@@ -33,6 +33,15 @@ Pieces are decoupled from any single app: `PlayerProvider` takes an injected `lo
 `useAuthCallback` takes injected pathnames and handlers, and track lists take an optional
 `renderArtistLink`.
 
+## grow-api schemas
+
+`reference` reads (genres, genre playlists and tree, artists, songs, searches, region lexicon, song
+history) are parsed with the Zod roots generated in `@behindthemusictree/grow-api`, a peer
+dependency (`>=0.1.0-next.9 <0.2.0`). app-kit only adds what the generated roots cannot express:
+count invariants, http(s)-only links and images, and re-parsing into the branded shapes shared with
+the `me` scope. The `global` genre scope replaces the former `canonical` one. A contract test
+(`schemas/reference.contract.test.ts`) parses captured responses from `src/genre-tree/__fixtures__/grow/`.
+
 ## Genre music summaries
 
 Reference genre detail and tree hooks require separate catalogue and playlist counts:

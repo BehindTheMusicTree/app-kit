@@ -11,7 +11,7 @@ const entry = {
   "genre-tree/testing": "src/genre-tree/testing.ts",
 };
 
-const external = ["react", "react-dom", "@tanstack/react-query", "next"];
+const external = ["react", "react-dom", "@tanstack/react-query", "next", "@behindthemusictree/grow-api"];
 
 /**
  * Several subpaths share stateful singletons across entry points (e.g. `auth`'s SessionContext is

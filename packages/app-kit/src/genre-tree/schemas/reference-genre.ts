@@ -28,7 +28,17 @@ export const ReferenceGenreDetailedSchema = zV1GenresRetrieveResponse.superRefin
 
 // grow-api@0.1.0-next.8 omits the playlist-level genre counts that the backend sends (grow-api#672 declares them);
 // they are read here so the invariants hold, and the extension is redundant once next.9 is the floor.
-const ReferenceGenrePlaylistRowSchema = zV1GenrePlaylistsTreeListResponse.element.extend(GenreCountsSchema.shape);
+const generatedTreeRow = zV1GenrePlaylistsTreeListResponse.element;
+
+// The backend sends null for a root playlist's `parent` and `criteria` (and a root criteria's `parent`); the generated
+// roots declare them non-null. Relax them here until grow-api declares the nullability.
+const ReferenceGenrePlaylistRowSchema = generatedTreeRow.extend({
+  ...GenreCountsSchema.shape,
+  criteria: generatedTreeRow.shape.criteria
+    .extend({ parent: generatedTreeRow.shape.criteria.shape.parent.nullable() })
+    .nullable(),
+  parent: generatedTreeRow.shape.parent.nullable(),
+});
 
 export const ReferenceGenrePlaylistSchema = z.array(ReferenceGenrePlaylistRowSchema).superRefine((playlists, ctx) => {
   playlists.forEach((playlist, index) => {
