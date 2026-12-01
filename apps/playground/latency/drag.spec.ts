@@ -1,4 +1,4 @@
-import { test, expect, chromium, type Page } from "@playwright/test";
+import { test, expect, chromium, type Page, type TestInfo } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { capture, sha256, type Capture, type Consumer } from "./surface";
@@ -47,33 +47,45 @@ async function installRoutes(page: Page, consumer: Consumer) {
   });
 }
 
+async function measure(baseURL: string, info: TestInfo, consumer: Consumer, observe: boolean, dose: number) {
+  const server = await chromium.launchServer({
+    channel: info.project.use.channel, headless: info.project.use.headless,
+    args: disableGpu === "1" ? ["--disable-gpu"] : [],
+  });
+  const browser = await chromium.connect(server.wsEndpoint()).catch(async error => {
+    await server.close();
+    throw error;
+  });
+  try {
+    const session = await browser.newBrowserCDPSession();
+    try {
+      await writeFile(info.outputPath("environment.json"), JSON.stringify({
+        version: await session.send("Browser.getVersion"),
+        commandLine: server.process().spawnargs,
+        system: await session.send("SystemInfo.getInfo"),
+        disableGpu: disableGpu === "1", trace: process.env.DRAG_DIAGNOSTIC_TRACE === "1",
+      }, null, 2));
+    } finally { await session.detach(); }
+    return await capture(browser, baseURL, consumer, dose, observe, installRoutes, info);
+  } finally {
+    try { await browser.close(); } finally { await server.close(); }
+  }
+}
+
+// Each page's first load pays per-job costs (Vite's lazy module transforms, OS file and GPU driver
+// caches) that once inflated a baseline cell by ~550 ms on a hosted Intel Mac; discard them.
+for (const consumer of ["app-kit", "standalone"] as const) {
+  test(`warm-up ${consumer} capture (discarded)`, async ({ baseURL }, info) => {
+    await measure(baseURL!, info, consumer, false, 0);
+  });
+}
+
 for (let repeat = 0; repeat < repetitions; repeat++) {
   // Alternate order to expose ordering/warm-machine effects; every cell starts a fresh browser.
   const consumers: Consumer[] = repeat % 2 ? ["standalone", "app-kit"] : ["app-kit", "standalone"];
   for (const consumer of consumers) for (const observe of [false, true]) for (const dose of [0, 300]) {
     test(`${repeat + 1} ${consumer} style-observer=${observe} delay=${dose}`, async ({ baseURL }, info) => {
-      const server = await chromium.launchServer({
-        channel: info.project.use.channel, headless: info.project.use.headless,
-        args: disableGpu === "1" ? ["--disable-gpu"] : [],
-      });
-      const browser = await chromium.connect(server.wsEndpoint()).catch(async error => {
-        await server.close();
-        throw error;
-      });
-      try {
-        const session = await browser.newBrowserCDPSession();
-        try {
-          await writeFile(info.outputPath("environment.json"), JSON.stringify({
-            version: await session.send("Browser.getVersion"),
-            commandLine: server.process().spawnargs,
-            system: await session.send("SystemInfo.getInfo"),
-            disableGpu: disableGpu === "1", trace: process.env.DRAG_DIAGNOSTIC_TRACE === "1",
-          }, null, 2));
-        } finally { await session.detach(); }
-        results.push(await capture(browser, baseURL!, consumer, dose, observe, installRoutes, info));
-      } finally {
-        try { await browser.close(); } finally { await server.close(); }
-      }
+      results.push(await measure(baseURL!, info, consumer, observe, dose));
     });
   }
 }

@@ -149,7 +149,9 @@ for (let repetition = 1; repetition <= 2; repetition++) {
             if (screencast) {
               const start = clocks[index].page.origin + down.at;
               const end = clocks[index].page.origin + events[upIndex].at;
-              const before = positions.filter(position => position.at < start && position.x !== null).at(-1);
+              // Frames can arrive out of capture order; pick the newest pre-input frame by timestamp.
+              const before = positions.filter(position => position.at < start && position.x !== null)
+                .sort((a, b) => a.at - b.at).at(-1);
               expect(before?.x, "Stationary pre-input marker").toBeCloseTo(107.5, 0);
               expect(positions.some(position => position.at > start && position.at < end && position.x !== null && position.x > 109), "Moved marker during pressed gesture").toBe(true);
             }

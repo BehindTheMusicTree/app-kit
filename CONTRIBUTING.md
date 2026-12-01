@@ -118,9 +118,10 @@ This isolated Chromium suite uses a versioned public reference-tree fixture and 
 Vite server. It needs no backend or credentials. It compares the full playground with the
 standalone renderer using the same visibility projection, verifies actual renderer-input
 hashes, geometry, dot counts and initial transforms, and starts a fresh browser for every
-matrix cell. Two repetitions alternate consumer order; `DRAG_LATENCY_REPETITIONS` accepts
-integers from 2 to 10. Each cell measures the first drag without preparatory pan/zoom and two
-subsequent drags. Automated mouse input does not establish MacBook trackpad equivalence.
+matrix cell. One discarded capture per consumer first absorbs the job's cold start. Two
+repetitions alternate consumer order; `DRAG_LATENCY_REPETITIONS` accepts integers from 2
+to 10. Each cell measures the first drag without preparatory pan/zoom and two subsequent
+drags. Automated mouse input does not establish MacBook trackpad equivalence.
 Each gesture presses the background and immediately moves 80 CSS pixels horizontally and
 10 vertically across 60 scheduled moves at 16 ms intervals. Dispatch responses are awaited
 only after scheduling completes, so renderer blocking does not pace the input producer.
@@ -155,8 +156,9 @@ JPEG frames, plus a budget attachment and a final versioned summary with fixture
 and observer comparisons. The fixture contains public tree metadata and counts only; requests
 outside the local harness fail. The summary records the project, channel and headless setting.
 `Drag latency diagnostic` runs on PRs into main and manually. An independent analysis job
-gates the surface matrix: full Chromium and Headless Shell on Linux, Intel macOS (`macos-15-intel`)
-and ARM macOS (`macos-15`). Only the ARM full Chromium lane renders through Metal; its budget
+gates the surface matrix: full Chromium and Headless Shell on Linux and ARM macOS (`macos-15`).
+Hosted Intel Macs render through SwiftShader like Linux, so only the manual experiment covers them.
+Only the ARM full Chromium lane renders through Metal; its budget
 assertion is expected to fail until [#593](https://github.com/BehindTheMusicTree/app-kit/issues/593)
 is fixed. Each lane runs calibration and budget checks with one worker and no retries;
 failure in one lane does not cancel the others. Artifacts have separate platform and mode names,
