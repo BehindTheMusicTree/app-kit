@@ -9,7 +9,7 @@ import "@behindthemusictree/genre-tree-view/styles.css";
 // The diagnostic runner supplies the same API payload to the full playground.
 const response = await fetch("/__drag-fixture.json");
 if (!response.ok) throw new Error(`Missing diagnostic fixture: ${response.status}`);
-const playlists = ReferenceGenrePlaylistSchema.array().parse(await response.json());
+const playlists = ReferenceGenrePlaylistSchema.parse(await response.json());
 const nodes = toTreeNodes(playlists, "songs");
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing diagnostic root");

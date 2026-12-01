@@ -96,7 +96,7 @@ export const useListFullGenrePlaylists = (scope: Scope, getBackendBaseUrl: () =>
               { page, pageSize: FULL_LIST_PAGE_SIZE, treeName: "global" },
             ),
           ),
-    schema: scope === "reference" ? z.array(ReferenceGenrePlaylistSchema) : z.array(CriteriaPlaylistSimpleSchema),
+    schema: scope === "reference" ? ReferenceGenrePlaylistSchema : z.array(CriteriaPlaylistSimpleSchema),
     context: "useListFullGenrePlaylists",
     enabled: scope === "reference" || (sessionRestored && !!session?.accessToken),
   });

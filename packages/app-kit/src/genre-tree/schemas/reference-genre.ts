@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { zV1GenresRetrieveResponse } from "@behindthemusictree/grow-api";
+import { zV1GenresRetrieveResponse, zV1GenrePlaylistsTreeListResponse } from "@behindthemusictree/grow-api";
 import { CriteriaDetailedSchema } from "./criteria/detailed";
 import { CriteriaPlaylistSimpleSchema } from "./criteria-playlist/simple";
-import { GenreCatalogueCountsSchema, GenreCountsSchema, GenrePlaylistSummarySchema } from "./genre-music";
+import { GenreCountsSchema, GenrePlaylistSummarySchema } from "./genre-music";
 
 interface GenreCountsShape {
   genreOnlyTracksCount: number;
@@ -26,13 +26,22 @@ export const ReferenceGenreDetailedSchema = zV1GenresRetrieveResponse.superRefin
   checkGenreCounts(genre.criteriaPlaylist, ["criteriaPlaylist"], ctx);
 });
 
-export const ReferenceGenrePlaylistSchema = CriteriaPlaylistSimpleSchema.extend({
-  ...GenreCountsSchema.shape,
-  catalogue: GenreCatalogueCountsSchema,
-}).superRefine((playlist, ctx) => {
-  const counts = GenreCatalogueCountsSchema.safeParse(playlist);
-  if (!counts.success) for (const issue of counts.error.issues) ctx.addIssue({ code: "custom", path: issue.path, message: issue.message });
+// grow-api@0.1.0-next.8 omits the playlist-level genre counts that the backend sends (grow-api#672 declares them);
+// they are read here so the invariants hold, and the extension is redundant once next.9 is the floor.
+const ReferenceGenrePlaylistRowSchema = zV1GenrePlaylistsTreeListResponse.element.extend(GenreCountsSchema.shape);
+
+export const ReferenceGenrePlaylistSchema = z.array(ReferenceGenrePlaylistRowSchema).superRefine((playlists, ctx) => {
+  playlists.forEach((playlist, index) => {
+    checkGenreCounts(playlist, [index], ctx);
+    checkGenreCounts(playlist.catalogue, [index, "catalogue"], ctx);
+  });
+  // The tree feeds branded-id consumers shared with the me scope: re-parse into their shape once the generated contract holds.
+}).transform((playlists, ctx) => {
+  const branded = z.array(CriteriaPlaylistSimpleSchema).safeParse(playlists);
+  if (branded.success) return branded.data;
+  for (const issue of branded.error.issues) ctx.addIssue({ code: "custom", path: issue.path, message: issue.message });
+  return z.NEVER;
 });
 
 export type ReferenceGenreDetailed = z.output<typeof ReferenceGenreDetailedSchema>;
-export type ReferenceGenrePlaylist = z.infer<typeof ReferenceGenrePlaylistSchema>;
+export type ReferenceGenrePlaylist = z.output<typeof ReferenceGenrePlaylistSchema>[number];

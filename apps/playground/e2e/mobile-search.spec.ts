@@ -8,7 +8,7 @@ import {
 const genre = { uuid: "00000000-0000-4000-8000-000000000001", name: "Jazz" };
 const playlist = { uuid: "00000000-0000-4000-8000-000000000002", name: "Jazz" };
 const counts = { genreOnlyTracksCount: 1, genreAndSubgenresTracksCount: { all: 1 } };
-const tree = ReferenceGenrePlaylistSchema.array().parse([{
+const tree = ReferenceGenrePlaylistSchema.parse([{
   ...playlist, ...counts, criteria: genre, parent: null, root: playlist,
   catalogue: counts, tracksCount: 1, createdOn: "2026-01-01T00:00:00Z",
   updatedOn: null, isUnacceptedRoot: false,
