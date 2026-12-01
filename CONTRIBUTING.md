@@ -119,8 +119,9 @@ Vite server. It needs no backend or credentials. It compares the full playground
 standalone renderer using the same visibility projection, verifies actual renderer-input
 hashes, geometry, dot counts and initial transforms, and starts a fresh browser for every
 matrix cell. One discarded capture per consumer first absorbs the job's cold start. Two
-repetitions alternate consumer order; `DRAG_LATENCY_REPETITIONS` accepts integers from 2 to
-10. Each cell measures the first drag without preparatory pan/zoom and two subsequent drags. Automated mouse input does not establish MacBook trackpad equivalence.
+repetitions alternate consumer order; `DRAG_LATENCY_REPETITIONS` accepts integers from 2
+to 10. Each cell measures the first drag without preparatory pan/zoom and two subsequent
+drags. Automated mouse input does not establish MacBook trackpad equivalence.
 Each gesture presses the background and immediately moves 80 CSS pixels horizontally and
 10 vertically across 60 scheduled moves at 16 ms intervals. Dispatch responses are awaited
 only after scheduling completes, so renderer blocking does not pace the input producer.
