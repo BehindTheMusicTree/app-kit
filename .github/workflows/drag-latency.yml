@@ -64,8 +64,6 @@ jobs:
       - name: Install Chromium
         run: pnpm --filter app-kit-playground exec playwright install --with-deps chromium
       - name: Calibrated surface diagnostic
-        env:
-          DRAG_DIAGNOSTIC_DISABLE_GPU: '1'
         run: pnpm --filter app-kit-playground test:latency --project=${{ matrix.project }}
       - name: Rectangle rendering and screencast controls
         if: ${{ !cancelled() }}
