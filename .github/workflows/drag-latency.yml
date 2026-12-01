@@ -52,6 +52,12 @@ jobs:
             project: chromium-headless
           - runner: macos-15-intel
             project: chromium-headless-shell
+          # Hosted ARM Macs are the only runners with a Metal GPU path. The full Chromium job
+          # stays red until https://github.com/BehindTheMusicTree/app-kit/issues/593 is fixed.
+          - runner: macos-15
+            project: chromium-headless
+          - runner: macos-15
+            project: chromium-headless-shell
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:

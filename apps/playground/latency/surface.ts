@@ -170,7 +170,10 @@ export async function capture(
       const reference = { at: prepared.at, expected, shade, gesture: index + 1 };
       preparations.push(reference);
       await expect(async () => {
-        const [latest] = await decodeFrames(page, frames.slice(-1), marker!);
+        // Metal can deliver an older surface after a newer one; arrival order is not surface order.
+        const newest = frames.reduce<Frame | undefined>((best, frame) =>
+          !best || Number(frame.metadata.timestamp) > Number(best.metadata.timestamp) ? frame : best, undefined);
+        const [latest] = await decodeFrames(page, newest ? [newest] : [], marker!);
         assertPreparedFrame(reference, latest, await page.evaluate(() => performance.now()));
       }).toPass({ timeout: 5000 });
       const sentEpochMs = performance.timeOrigin + performance.now();
