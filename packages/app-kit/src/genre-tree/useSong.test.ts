@@ -18,7 +18,7 @@ vi.mock("../transport/lib/use-query-with-parse", () => ({
 }));
 
 import { useSong } from "./useSong";
-import { SongDetailedSchema } from "./schemas/song/detailed";
+import { ReferenceSongSchema } from "./schemas/reference-song";
 import { BackendError } from "../transport/app-errors/app-error";
 import { ErrorCode } from "../transport/app-errors/app-error-codes";
 
@@ -52,7 +52,7 @@ describe("useSong", () => {
     const options = useQueryWithParseMock.mock.calls[0][0];
 
     expect(options.queryKey).toEqual(["referenceSongs", "detail", uuid]);
-    expect(options.schema).toBe(SongDetailedSchema);
+    expect(options.schema).toBe(ReferenceSongSchema);
     expect(options.enabled).toBe(true);
     const signal = new AbortController().signal;
     await options.queryFn({ signal });

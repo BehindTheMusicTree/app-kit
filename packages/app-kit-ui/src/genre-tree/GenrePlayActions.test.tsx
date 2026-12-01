@@ -14,11 +14,11 @@ vi.mock("../../../app-kit/src/player/PlayerContext", async (importOriginal) => (
   usePlayer: () => ({ isPlaying: state.isPlaying, setIsPlaying: setIsPlayingMock }),
 }));
 
-const canonical = {
+const global = {
   uuid: "g1",
   tracksCount: 10,
   genreOnlyTracksCount: 1,
-  genreAndSubgenresTracksCount: { all: 10, canonical: 6, regional: 4 },
+  genreAndSubgenresTracksCount: { all: 10, global: 6, regional: 4 },
 } as unknown as PlayableGenrePlaylist;
 
 const regional = {
@@ -38,12 +38,12 @@ describe("GenrePlayActions", () => {
     state.isPlaying = false;
   });
 
-  it("offers four scoped buttons with their counts for a canonical genre", () => {
-    render(<GenrePlayActions genrePlaylist={canonical} playback={makePlayback()} />);
+  it("offers four scoped buttons with their counts for a global genre", () => {
+    render(<GenrePlayActions genrePlaylist={global} playback={makePlayback()} />);
 
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
       "Genre1",
-      "Canonical6",
+      "Global6",
       "Regional4",
       "All10",
     ]);
@@ -59,17 +59,17 @@ describe("GenrePlayActions", () => {
 
   it("plays the chosen scope", () => {
     const playback = makePlayback();
-    render(<GenrePlayActions genrePlaylist={canonical} playback={playback} />);
+    render(<GenrePlayActions genrePlaylist={global} playback={playback} />);
 
     fireEvent.click(screen.getByRole("button", { name: /^Regional/ }));
 
-    expect(playback.play).toHaveBeenCalledWith(canonical, { coverage: "genreAndSubgenres", subgenres: "regional" });
+    expect(playback.play).toHaveBeenCalledWith(global, { coverage: "genreAndSubgenres", subgenres: "regional" });
   });
 
   it("turns the current scope into Pause and toggles playback", () => {
     state.isPlaying = true;
-    const playback = makePlayback({ uuid: "g1", selectionKey: "genreAndSubgenres,canonical" });
-    render(<GenrePlayActions genrePlaylist={canonical} playback={playback} />);
+    const playback = makePlayback({ uuid: "g1", selectionKey: "genreAndSubgenres,global" });
+    render(<GenrePlayActions genrePlaylist={global} playback={playback} />);
 
     fireEvent.click(screen.getByRole("button", { name: /Pause/ }));
 

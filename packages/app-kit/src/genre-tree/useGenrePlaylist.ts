@@ -86,17 +86,17 @@ export const useListFullGenrePlaylists = (scope: Scope, getBackendBaseUrl: () =>
     queryKey,
     queryFn: () =>
       scope === "reference"
-        ? fetch(genrePlaylistEndpoints.reference.tree(), true, false, {}, { treeName: "canonical" })
+        ? fetch(genrePlaylistEndpoints.reference.tree(), true, false, {}, { treeName: "global" })
         : fetchAllPages((page) =>
             fetch(
               genrePlaylistEndpoints.me.list(),
               true,
               true,
               {},
-              { page, pageSize: FULL_LIST_PAGE_SIZE, treeName: "canonical" },
+              { page, pageSize: FULL_LIST_PAGE_SIZE, treeName: "global" },
             ),
           ),
-    schema: scope === "reference" ? z.array(ReferenceGenrePlaylistSchema) : z.array(CriteriaPlaylistSimpleSchema),
+    schema: scope === "reference" ? ReferenceGenrePlaylistSchema : z.array(CriteriaPlaylistSimpleSchema),
     context: "useListFullGenrePlaylists",
     enabled: scope === "reference" || (sessionRestored && !!session?.accessToken),
   });

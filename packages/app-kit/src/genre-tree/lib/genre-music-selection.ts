@@ -7,14 +7,14 @@ export type GenreMusicSelection =
 export type GenreMusicCounts = Pick<GenreCatalogueCounts, "genreOnlyTracksCount" | "genreAndSubgenresTracksCount">;
 
 export function defaultGenreMusicSelection(counts: GenreMusicCounts): GenreMusicSelection {
-  return { coverage: "genreAndSubgenres", subgenres: "canonical" in counts.genreAndSubgenresTracksCount ? "canonical" : "all" };
+  return { coverage: "genreAndSubgenres", subgenres: "global" in counts.genreAndSubgenresTracksCount ? "global" : "all" };
 }
 
 export function genreMusicCount(counts: GenreMusicCounts, selection = defaultGenreMusicSelection(counts)): number {
   if (selection.coverage === "genreOnly") return counts.genreOnlyTracksCount;
   const scopes = counts.genreAndSubgenresTracksCount;
   if (selection.subgenres === "all") return scopes.all;
-  if (!("canonical" in scopes)) throw new Error("Regional genres only support all subgenres");
+  if (!("global" in scopes)) throw new Error("Regional genres only support all subgenres");
   return scopes[selection.subgenres];
 }
 

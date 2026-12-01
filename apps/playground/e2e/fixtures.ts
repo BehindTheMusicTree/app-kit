@@ -3,17 +3,19 @@ import { test as base, expect } from "@playwright/test";
 export const pop = "10000000-0000-4000-8000-000000000001";
 export const rock = "10000000-0000-4000-8000-000000000002";
 export const artistUuid = "10000000-0000-4000-8000-000000000003";
-const counts = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { canonical: 0, regional: 0, all: 0 } };
+const counts = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global: 0, regional: 0, all: 0 } };
 const genres = [{ uuid: pop, name: "Picture Pop" }, { uuid: rock, name: "Imageless Rock" }];
 const playlists = genres.map((genre, index) => {
   const uuid = `20000000-0000-4000-8000-00000000000${index + 1}`;
-  return { uuid, name: genre.name, criteria: genre, root: { uuid, name: genre.name }, parent: null,
-    tracksCount: 0, ...counts, catalogue: counts, viewsCount: 0, isUnacceptedRoot: false,
-    createdOn: "2026-01-01T00:00:00Z", updatedOn: null };
+  const criteria = { ...genre, wikidataId: null, parent: null, createdOn: "2026-01-01T00:00:00Z", side: "core",
+    primaryParents: [], secondaryParents: [] };
+  return { uuid, name: genre.name, criteria, root: { uuid, name: genre.name }, parent: null,
+    tracksCount: 0, songsCount: 0, ...counts, catalogue: counts, viewsCount: 0, isUnacceptedRoot: false,
+    isUmbrella: false, scene: null, createdOn: "2026-01-01T00:00:00Z", updatedOn: null };
 });
 const image = { url: "https://images.test/cover.svg", pageUrl: "https://commons.wikimedia.org/wiki/File:Fixture.jpg",
   author: "Fixture photographer", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/" };
-const searchGenres = genres.map((genre, index) => ({ ...genre, wikidataId: null, treeName: "canonical",
+const searchGenres = genres.map((genre, index) => ({ ...genre, wikidataId: null, treeName: "global",
   genrePlaylistUuid: playlists[index].uuid, root: genre, isUmbrella: false, viewsCount: 0 }));
 const emptyPage = { overallTotal: 0, results: [], page: 1, pageSize: 50, totalPages: 0, next: null, previous: null };
 
@@ -38,16 +40,17 @@ export const test = base.extend<{ fixtureApi: void }>({
       else if (path === `artists/${artistUuid}/`) data = {
         uuid: artistUuid, name: "Cover Artist", musicbrainzArtistId: null, type: "person", country: null,
         beginYear: null, endYear: null, ended: false, links: [], members: [], memberOf: [], albums: [],
-        tracksCount: 0, playableTracksCount: 0, image, origin: null,
+        tracksCount: 0, playableTracksCount: 0, image, origin: null, createdOn: "2026-01-01T00:00:00Z",
       };
       else {
         const genre = genres.find((genre) => path === `genres/${genre.uuid}/` || path === `genres/${genre.uuid}/overview/`);
         if (genre) {
           data = path.endsWith("/overview/") ? {
             ...genre, summary: `${genre.name} summary. `.repeat(100), description: null, summarySourceUrl: null,
-            image: genre.uuid === pop ? image : null,
-          } : { ...genre, summary: null, parent: null, ascendants: [], children: [], root: genre,
-            catalogue: counts, criteriaPlaylist: null, essentialSongs: [], tracksCount: 0, updatedOn: null };
+            side: null, essentialSongs: [], image: genre.uuid === pop ? image : null,
+          } : { ...genre, summary: null, parent: null, ascendants: [], children: [], root: { ...genre, wikidataId: null },
+            catalogue: counts, criteriaPlaylist: null, essentialSongs: [], tracksCount: 0, updatedOn: null,
+            side: null, createdOn: "2026-01-01T00:00:00Z", wikidataId: null };
         } else {
           unexpected.push(`${route.request().method()} ${path}${url.search}`);
           await route.fulfill({ status: 500, json: { error: "Unexpected fixture request" } });

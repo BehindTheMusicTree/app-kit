@@ -1,7 +1,8 @@
 "use client";
 
 import { usePlaybackQuery } from "../transport/lib/use-playback-query";
-import { SongHistorySchema, type SongHistoryEntry } from "./schemas/song-history";
+import { zV1LibrarySongsHistoryListResponse } from "@behindthemusictree/grow-api";
+import type { SongHistoryEntry } from "./schemas/reference";
 import { toSongUuid } from "./schemas/ids";
 import { libraryEndpoints, libraryQueryKeys } from "./api/library";
 
@@ -20,7 +21,7 @@ export function useSongHistory(uuid: string | null, getBackendBaseUrl: () => str
     queryKey: libraryQueryKeys.reference.songs.history(id),
     queryFn: (fetchBound, { signal }) =>
       fetchBound(libraryEndpoints.reference.songs.history(id as string), true, false, { signal }),
-    schema: SongHistorySchema,
+    schema: zV1LibrarySongsHistoryListResponse,
     enabled: active,
     context: "useSongHistory",
   });

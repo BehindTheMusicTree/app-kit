@@ -18,7 +18,7 @@ vi.mock("../transport/lib/use-query-with-parse", () => ({
 }));
 
 import { useSongSearch } from "./useSongSearch";
-import { SongSearchResultsSchema } from "./schemas/song-search";
+import { zV1LibrarySongsSearchListResponse } from "@behindthemusictree/grow-api";
 
 const getBackendBaseUrl = () => "https://backend.example.com";
 const swift = {
@@ -62,7 +62,7 @@ describe("useSongSearch", () => {
     const { queryKey, enabled, queryFn, schema } = useQueryWithParseMock.mock.calls.at(-1)?.[0];
     expect(queryKey).toEqual(["referenceSongs", "search", { q: "taylor", limit: 8 }]);
     expect(enabled).toBe(true);
-    expect(schema).toBe(SongSearchResultsSchema);
+    expect(schema).toBe(zV1LibrarySongsSearchListResponse);
     const signal = new AbortController().signal;
     queryFn({ signal });
     expect(fetchMock).toHaveBeenCalledWith("library/songs/search/", true, false, { signal }, { q: "taylor", limit: 8 });

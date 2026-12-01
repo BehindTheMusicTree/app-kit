@@ -87,7 +87,7 @@ describe("useGenrePlaylist", () => {
 
       const result = await queryFn();
       expect(fetchMock).toHaveBeenCalledTimes(1);
-      expect(fetchMock).toHaveBeenCalledWith("genre-playlists/tree/", true, false, {}, { treeName: "canonical" });
+      expect(fetchMock).toHaveBeenCalledWith("genre-playlists/tree/", true, false, {}, { treeName: "global" });
       expect(result).toEqual([{ uuid: "gp1" }]);
     });
 
@@ -109,7 +109,7 @@ describe("useGenrePlaylist", () => {
 
       const result = await queryFn();
       expect(fetchMock).toHaveBeenCalledTimes(1);
-      expect(fetchMock).toHaveBeenCalledWith("me/genre-playlists/", true, true, {}, { page: 1, pageSize: 100, treeName: "canonical" });
+      expect(fetchMock).toHaveBeenCalledWith("me/genre-playlists/", true, true, {}, { page: 1, pageSize: 100, treeName: "global" });
       expect(result).toEqual([{ uuid: "gp1" }]);
     });
 

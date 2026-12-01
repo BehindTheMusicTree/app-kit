@@ -18,7 +18,7 @@ vi.mock("../transport/lib/use-query-with-parse", () => ({
 }));
 
 import { useSongHistory } from "./useSongHistory";
-import { SongHistorySchema } from "./schemas/song-history";
+import { zV1LibrarySongsHistoryListResponse } from "@behindthemusictree/grow-api";
 
 const getBackendBaseUrl = () => "https://backend.example.com";
 const uuid = "3f0d7b1e-8a3c-4d57-9a53-2b7f4f9c0a11";
@@ -50,7 +50,7 @@ describe("useSongHistory", () => {
 
     expect(result.current).toEqual({ status: "loading" });
     expect(options.queryKey).toEqual(["referenceSongs", "history", uuid]);
-    expect(options.schema).toBe(SongHistorySchema);
+    expect(options.schema).toBe(zV1LibrarySongsHistoryListResponse);
     await options.queryFn({ signal });
     expect(fetchMock).toHaveBeenCalledWith(`library/songs/${uuid}/history/`, true, false, { signal });
   });

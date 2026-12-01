@@ -1,5 +1,5 @@
 import type { GenreUuid } from "../../schemas/ids";
-import type { GenreSearchParams } from "../../schemas/genre-search";
+import type { GenreSearchParams } from "../../schemas/reference";
 
 export const genreQueryKeys = {
   me: {

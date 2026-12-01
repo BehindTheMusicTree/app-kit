@@ -17,7 +17,7 @@ import { TrackListOriginType, TracksFailureAlreadyReportedError, type CriteriaPl
 import { createAppErrorFromErrorCode, ErrorCode } from "@behindthemusictree/app-kit/transport";
 import { useGenrePlaylistPlayback } from "./useGenrePlaylistPlayback";
 
-const jazz = { uuid: "3f0d7b1e-8a3c-4d57-9a53-2b7f4f9c0a11", name: "Jazz", criteria: { uuid: "c1" }, genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { canonical: 139, regional: 0, all: 139 } } as unknown as CriteriaPlaylistSimple;
+const jazz = { uuid: "3f0d7b1e-8a3c-4d57-9a53-2b7f4f9c0a11", name: "Jazz", criteria: { uuid: "c1" }, genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global: 139, regional: 0, all: 139 } } as unknown as CriteriaPlaylistSimple;
 const genreless = { uuid: "gp2", criteria: null } as unknown as CriteriaPlaylistSimple;
 const artist = { uuid: "a1", name: "Band" };
 
@@ -40,9 +40,9 @@ describe("useGenrePlaylistPlayback", () => {
     setOrigin({ type: TrackListOriginType.GENRE_PLAYLIST, scope: "reference", uuid: jazz.uuid });
     const { result } = renderHook(() => useGenrePlaylistPlayback({ scope: "reference", genrePlaylists: [jazz] }));
 
-    expect(result.current.playing).toEqual({ uuid: jazz.uuid, selectionKey: "genreAndSubgenres,canonical" });
+    expect(result.current.playing).toEqual({ uuid: jazz.uuid, selectionKey: "genreAndSubgenres,global" });
     await result.current.play(jazz);
-    expect(playNewTrackListFromGenrePlaylist).toHaveBeenCalledWith(jazz, "reference", { selection: { coverage: "genreAndSubgenres", subgenres: "canonical" } });
+    expect(playNewTrackListFromGenrePlaylist).toHaveBeenCalledWith(jazz, "reference", { selection: { coverage: "genreAndSubgenres", subgenres: "global" } });
   });
 
   it("has no playing node when nothing or another origin plays", () => {
@@ -62,11 +62,11 @@ describe("useGenrePlaylistPlayback", () => {
       useGenrePlaylistPlayback({ scope: "reference", genrePlaylists: [jazz], artist }),
     );
 
-    expect(result.current.playing).toEqual({ uuid: jazz.uuid, selectionKey: "genreAndSubgenres,canonical" });
+    expect(result.current.playing).toEqual({ uuid: jazz.uuid, selectionKey: "genreAndSubgenres,global" });
     await result.current.play(jazz);
     expect(playNewTrackListFromGenrePlaylist).toHaveBeenCalledWith(jazz, "reference", {
       artistUuid: "a1",
-      selection: { coverage: "genreAndSubgenres", subgenres: "canonical" },
+      selection: { coverage: "genreAndSubgenres", subgenres: "global" },
     });
   });
 

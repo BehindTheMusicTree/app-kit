@@ -199,8 +199,8 @@ function makePlaylist(overrides: Record<string, unknown> = {}) {
     root: { uuid: "root1" },
     parent: null,
     tracksCount: 3,
-    genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { canonical: count, regional: 0, all: count },
-    catalogue: { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { canonical: count, regional: 0, all: count } },
+    genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global: count, regional: 0, all: count },
+    catalogue: { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global: count, regional: 0, all: count } },
     viewsCount: 0,
     criteria: { uuid: makeGenreUuid(strGenreKey(overrides.uuid)), name: "Jazz" },
     isUnacceptedRoot: false,
@@ -1681,7 +1681,7 @@ describe("GenreTreeView", () => {
       fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "Ja" } });
       fireEvent.mouseDown(screen.getByRole("option", { name: "Jazz" }));
       openBand("gp1");
-      fireEvent.click(screen.getByRole("button", { name: /^Canonical3/ }));
+      fireEvent.click(screen.getByRole("button", { name: /^Global3/ }));
 
       expect(playNewTrackListFromGenrePlaylistMock).toHaveBeenCalledWith(jazz, "me");
     });
@@ -1696,7 +1696,7 @@ describe("GenreTreeView", () => {
       fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "Ja" } });
       fireEvent.mouseDown(screen.getByRole("option", { name: "Jazz" }));
       openBand("gp1");
-      fireEvent.click(screen.getByRole("button", { name: /^Canonical3/ }));
+      fireEvent.click(screen.getByRole("button", { name: /^Global3/ }));
 
       expect(setIsPlayingMock).toHaveBeenCalledWith(true);
       expect(playNewTrackListFromGenrePlaylistMock).not.toHaveBeenCalled();
@@ -1715,7 +1715,7 @@ describe("GenreTreeView", () => {
       fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "Ja" } });
       fireEvent.mouseDown(screen.getByRole("option", { name: "Jazz" }));
       openBand("gp1");
-      fireEvent.click(screen.getByRole("button", { name: /^Canonical3/ }));
+      fireEvent.click(screen.getByRole("button", { name: /^Global3/ }));
 
       await waitFor(() => expect(errorSpy).toHaveBeenCalledWith("Failed to load genre playlist tracks:", failure));
       errorSpy.mockRestore();

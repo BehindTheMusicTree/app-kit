@@ -33,17 +33,26 @@ Pieces are decoupled from any single app: `PlayerProvider` takes an injected `lo
 `useAuthCallback` takes injected pathnames and handlers, and track lists take an optional
 `renderArtistLink`.
 
+## grow-api schemas
+
+`reference` reads (genres, genre playlists and tree, artists, songs, searches, region lexicon, song
+history) are parsed with the Zod roots generated in `@behindthemusictree/grow-api`, a peer
+dependency (`>=0.1.0-next.9 <0.2.0`). app-kit only adds what the generated roots cannot express:
+count invariants, http(s)-only links and images, and re-parsing into the branded shapes shared with
+the `me` scope. A contract test
+(`schemas/reference.contract.test.ts`) parses captured responses from `src/genre-tree/__fixtures__/grow/`.
+
 ## Genre music summaries
 
 Reference genre detail and tree hooks require separate catalogue and playlist counts:
-`genreOnlyTracksCount` and `genreAndSubgenresTracksCount`. Canonical genres expose inclusive
-`canonical`, `regional`, and `all` counts; regional genres expose `all`. Inclusive counts already
+`genreOnlyTracksCount` and `genreAndSubgenresTracksCount`. Global genres expose inclusive
+`global`, `regional`, and `all` counts; regional genres expose `all`. Inclusive counts already
 contain the genre itself, and `all` is a deduplicated union. Personal playlists retain their
 existing count contract.
 
 `GenreMusicSelection` selects `genreOnly` or `genreAndSubgenres` with a subgenre scope. Use
 `genreMusicCount` for the corresponding count and `genreMusicQueryParams` for API parameters.
-Reference playback defaults to canonical subgenres for canonical genres and all subgenres for
+Reference playback defaults to global subgenres for global genres and all subgenres for
 regional genres. Playlist playback intersects actual members, including when filtered by artist;
 the detail panel's song list describes the catalogue. Catalogue row playback uses
 `playNewTrackListFromGenreCatalogue` (or the artist catalogue when filtered), so a playable

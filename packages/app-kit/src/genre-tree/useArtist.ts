@@ -3,7 +3,8 @@
 import { useFetchWrapper } from "../transport/useFetchWrapper";
 import { useQueryWithParse } from "../transport/lib/use-query-with-parse";
 import { resourceRetry, toResourceResult, type ResourceResult } from "../transport/lib/resource-result";
-import { ArtistDetailedSchema, type ArtistDetailed } from "./schemas/artist-detailed";
+import type { ArtistDetailed } from "./schemas/artist-detailed";
+import { ReferenceArtistSchema } from "./schemas/reference-artist";
 import { toArtistUuid } from "./schemas/ids";
 import { artistEndpoints, artistQueryKeys } from "./api/artists";
 
@@ -20,7 +21,7 @@ export function useArtist(uuid: string | null, getBackendBaseUrl: () => string):
   const { data, isPending, error } = useQueryWithParse({
     queryKey: artistQueryKeys.detail(id),
     queryFn: () => fetch(artistEndpoints.detail(id as string), true, false),
-    schema: ArtistDetailedSchema,
+    schema: ReferenceArtistSchema,
     enabled: isUuid,
     retry: resourceRetry,
     context: "useArtist",

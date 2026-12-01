@@ -1,7 +1,8 @@
 "use client";
 
 import { genreEndpoints, genreSearchQueryKeys } from "./api/genres";
-import { GenreSearchResultsSchema, type GenreSearchResult, type GenreSearchTreeName } from "./schemas/genre-search";
+import { zV1GenresSearchListResponse } from "@behindthemusictree/grow-api";
+import type { GenreSearchResult, GenreSearchTreeName } from "./schemas/reference";
 import { useRemoteSearch } from "./useRemoteSearch";
 
 const DEFAULT_RESULT_LIMIT = 8;
@@ -19,7 +20,7 @@ export interface UseGenreRemoteSearchResult {
   pending: boolean;
 }
 
-/** Ranked server-side genre search (`genres/search/`) across the canonical and regional trees. */
+/** Ranked server-side genre search (`genres/search/`) across the global and regional trees. */
 export function useGenreRemoteSearch(
   getBackendBaseUrl: () => string,
   text: string,
@@ -30,7 +31,7 @@ export function useGenreRemoteSearch(
     queryKey: (q) => genreSearchQueryKeys.search(params(q)),
     endpoint: genreEndpoints.search(),
     params,
-    schema: GenreSearchResultsSchema,
+    schema: zV1GenresSearchListResponse,
     context: "useGenreRemoteSearch",
     text,
     enabled,

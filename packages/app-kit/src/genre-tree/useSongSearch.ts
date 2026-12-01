@@ -2,7 +2,8 @@
 
 import { usePlaybackContext } from "../transport/PlaybackContext";
 import { usePlaybackFetch } from "../transport/usePlaybackFetch";
-import { SongSearchResultsSchema, type SongSearchParams, type SongSearchResult } from "./schemas/song-search";
+import { zV1LibrarySongsSearchListResponse } from "@behindthemusictree/grow-api";
+import type { SongSearchParams, SongSearchResult } from "./schemas/reference";
 import { libraryEndpoints, libraryQueryKeys } from "./api/library";
 import { useRemoteSearch } from "./useRemoteSearch";
 
@@ -32,7 +33,7 @@ export function useSongSearch(
     fetch: fetchBound,
     endpoint: libraryEndpoints.reference.songs.search(),
     params,
-    schema: SongSearchResultsSchema,
+    schema: zV1LibrarySongsSearchListResponse,
     context: "useSongSearch",
     text,
     enabled: playback.ready,

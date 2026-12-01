@@ -2,7 +2,7 @@ import { z } from "zod";
 import { GenreCatalogueCountsSchema, GenreCountsSchema } from "./genre-music";
 import { GenrePlaylistUuidSchema } from "./ids";
 
-/** One non-zero node of an artist's footprint on the canonical genre tree. */
+/** One non-zero node of an artist's footprint on the global genre tree. */
 export const ArtistGenreCountSchema = z.object({
   ...GenreCountsSchema.shape,
   catalogue: GenreCatalogueCountsSchema,

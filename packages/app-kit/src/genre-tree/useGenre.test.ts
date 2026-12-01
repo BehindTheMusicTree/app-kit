@@ -330,6 +330,16 @@ describe("useGenre", () => {
       });
     });
 
+    it("validates reference writes with the local schemas (name required)", () => {
+      renderHook(() => useCreateGenre("reference", getBackendBaseUrl));
+      const { inputSchema, outputSchema } = useValidatedMutationMock.mock.calls[0][0];
+
+      const result = inputSchema.safeParse({ name: "" });
+      expect(result.success).toBe(false);
+      expect(JSON.stringify(result.error.issues)).toContain("Name is required");
+      expect(outputSchema).toBeDefined();
+    });
+
     it("onSuccess invalidates the reference genre query and genre playlist queries", () => {
       renderHook(() => useCreateGenre("reference", getBackendBaseUrl));
       const { onSuccess } = useValidatedMutationMock.mock.calls[0][0];

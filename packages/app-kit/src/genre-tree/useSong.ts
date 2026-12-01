@@ -2,7 +2,8 @@
 
 import { usePlaybackQuery } from "../transport/lib/use-playback-query";
 import { resourceRetry, toResourceResult, type ResourceResult } from "../transport/lib/resource-result";
-import { SongDetailedSchema, type SongDetailed } from "./schemas/song/detailed";
+import { ReferenceSongSchema } from "./schemas/reference-song";
+import type { SongDetailed } from "./schemas/song/detailed";
 import { toSongUuid } from "./schemas/ids";
 import { libraryEndpoints, libraryQueryKeys } from "./api/library";
 
@@ -20,7 +21,7 @@ export function useSong(uuid: string | null, getBackendBaseUrl: () => string): U
     queryKey: libraryQueryKeys.reference.songs.detail(id),
     queryFn: (fetchBound, { signal }) =>
       fetchBound(libraryEndpoints.reference.songs.detail(id as string), true, false, { signal }),
-    schema: SongDetailedSchema,
+    schema: ReferenceSongSchema,
     enabled: isUuid,
     retry: resourceRetry,
     context: "useSong",
