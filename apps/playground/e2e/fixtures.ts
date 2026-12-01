@@ -45,9 +45,10 @@ export const test = base.extend<{ fixtureApi: void }>({
         if (genre) {
           data = path.endsWith("/overview/") ? {
             ...genre, summary: `${genre.name} summary. `.repeat(100), description: null, summarySourceUrl: null,
-            image: genre.uuid === pop ? image : null,
-          } : { ...genre, summary: null, parent: null, ascendants: [], children: [], root: genre,
-            catalogue: counts, criteriaPlaylist: null, essentialSongs: [], tracksCount: 0, updatedOn: null };
+            side: null, essentialSongs: [], image: genre.uuid === pop ? image : null,
+          } : { ...genre, summary: null, parent: null, ascendants: [], children: [], root: { ...genre, wikidataId: null },
+            catalogue: counts, criteriaPlaylist: null, essentialSongs: [], tracksCount: 0, updatedOn: null,
+            side: null, createdOn: "2026-01-01T00:00:00Z", wikidataId: null };
         } else {
           unexpected.push(`${route.request().method()} ${path}${url.search}`);
           await route.fulfill({ status: 500, json: { error: "Unexpected fixture request" } });

@@ -1,11 +1,7 @@
 import { z } from "zod";
 import {
-  zV1GenresCreateBody,
-  zV1GenresCreateResponse,
   zV1GenresListResponse,
   zV1GenresOverviewRetrieveResponse,
-  zV1GenresUpdateBody,
-  zV1GenresUpdateResponse,
 } from "@behindthemusictree/grow-api";
 import { ReferenceGenreDetailedSchema, type ReferenceGenreDetailed } from "./schemas/reference-genre";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -193,8 +189,8 @@ export function useCreateGenre(scope: Scope, getBackendBaseUrl: () => string) {
   const { fetch } = useFetchWrapper(getBackendBaseUrl);
 
   return useValidatedMutation({
-    inputSchema: schemaForScope(scope, zV1GenresCreateBody, CriteriaCreationSchema),
-    outputSchema: schemaForScope(scope, zV1GenresCreateResponse, CriteriaDetailedSchema),
+    inputSchema: CriteriaCreationSchema,
+    outputSchema: CriteriaDetailedSchema,
     mutationFn: async (data) => {
       const endpoint = scope === "reference" ? genreEndpoints.reference.create() : genreEndpoints.me.create();
       const response = await fetch(endpoint, true, scope === "me", {
@@ -214,9 +210,9 @@ export function useUpdateGenre(scope: Scope, getBackendBaseUrl: () => string) {
   const { mutate, mutateAsync, isPending, formErrors } = useValidatedMutation({
     inputSchema: z.object({
       uuid: GenreUuidSchema,
-      data: schemaForScope(scope, zV1GenresUpdateBody, CriteriaUpdateSchema),
+      data: CriteriaUpdateSchema,
     }),
-    outputSchema: schemaForScope(scope, zV1GenresUpdateResponse, CriteriaDetailedSchema),
+    outputSchema: CriteriaDetailedSchema,
     mutationFn: async ({ uuid, data }) => {
       const endpoint = scope === "reference" ? genreEndpoints.reference.update(uuid) : genreEndpoints.me.update(uuid);
       const response = await fetch(endpoint, true, scope === "me", {

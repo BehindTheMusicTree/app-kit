@@ -21,10 +21,15 @@ function checkGenreCounts(counts: GenreCountsShape, path: (string | number)[], c
   }
 }
 
-export const ReferenceGenreDetailedSchema = zV1GenresRetrieveResponse.superRefine((genre, ctx) => {
-  checkGenreCounts(genre.catalogue, ["catalogue"], ctx);
-  checkGenreCounts(genre.criteriaPlaylist, ["criteriaPlaylist"], ctx);
-});
+// The previous local schema accepted a null `criteriaPlaylist` (a genre without a playlist); the generated root
+// declares it non-null. Keep it nullable here until grow-api#672 settles the contract.
+export const ReferenceGenreDetailedSchema = zV1GenresRetrieveResponse
+  .extend({ criteriaPlaylist: zV1GenresRetrieveResponse.shape.criteriaPlaylist.nullable() })
+  .superRefine((genre, ctx) => {
+    checkGenreCounts(genre.catalogue, ["catalogue"], ctx);
+    if (genre.criteriaPlaylist) checkGenreCounts(genre.criteriaPlaylist, ["criteriaPlaylist"], ctx);
+  });
+
 
 // grow-api@0.1.0-next.8 omits the playlist-level genre counts that the backend sends (grow-api#672 declares them);
 // they are read here so the invariants hold, and the extension is redundant once next.9 is the floor.

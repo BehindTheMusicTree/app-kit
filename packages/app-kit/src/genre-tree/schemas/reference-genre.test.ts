@@ -26,8 +26,8 @@ describe("reference genre contracts", () => {
     expect(ReferenceGenrePlaylistSchema.parse([playlist])[0]).toMatchObject({ ...counts, catalogue: counts });
   });
 
-  it("rejects detail without a criteria playlist", () => {
-    expect(ReferenceGenreDetailedSchema.safeParse({ ...detail, criteriaPlaylist: null }).success).toBe(false);
+  it("accepts detail without a criteria playlist", () => {
+    expect(ReferenceGenreDetailedSchema.parse({ ...detail, criteriaPlaylist: null }).criteriaPlaylist).toBeNull();
   });
 
   it("rejects inconsistent catalogue and playlist counts", () => {
