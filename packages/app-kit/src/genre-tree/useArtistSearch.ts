@@ -1,6 +1,7 @@
 "use client";
 
-import { ArtistSearchResultsSchema, ArtistSearchResult } from "./schemas/artist-search";
+import { zV1ArtistsSearchListResponse } from "@behindthemusictree/grow-api";
+import type { ArtistSearchResult } from "./schemas/reference";
 import { artistEndpoints, artistQueryKeys } from "./api/artists";
 import { useRemoteSearch } from "./useRemoteSearch";
 
@@ -20,7 +21,7 @@ export function useArtistSearch(getBackendBaseUrl: () => string, text: string): 
     queryKey: artistQueryKeys.search,
     endpoint: artistEndpoints.search(),
     params: (q) => ({ q, limit: RESULT_LIMIT }),
-    schema: ArtistSearchResultsSchema,
+    schema: zV1ArtistsSearchListResponse,
     context: "useArtistSearch",
     text,
   });

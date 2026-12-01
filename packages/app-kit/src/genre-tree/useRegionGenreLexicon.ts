@@ -3,7 +3,8 @@
 import { useFetchWrapper } from "../transport/useFetchWrapper";
 import { useQueryWithParse } from "../transport/lib/use-query-with-parse";
 import { genreEndpoints, genreSearchQueryKeys } from "./api/genres";
-import { RegionGenreLexiconSchema, type RegionGenreLexiconEntry } from "./schemas/genre-search";
+import { zRegionMapGenresResponse } from "@behindthemusictree/grow-api";
+import type { RegionGenreLexiconEntry } from "./schemas/reference";
 
 const EMPTY_ENTRIES: RegionGenreLexiconEntry[] = [];
 
@@ -13,7 +14,7 @@ export function useRegionGenreLexicon(getBackendBaseUrl: () => string, enabled: 
   const { data, isError, isPending } = useQueryWithParse({
     queryKey: genreSearchQueryKeys.regionLexicon(),
     queryFn: ({ signal }) => fetch(genreEndpoints.regionLexicon(), true, false, { signal }),
-    schema: RegionGenreLexiconSchema,
+    schema: zRegionMapGenresResponse,
     context: "useRegionGenreLexicon",
     enabled,
     staleTime: Infinity,

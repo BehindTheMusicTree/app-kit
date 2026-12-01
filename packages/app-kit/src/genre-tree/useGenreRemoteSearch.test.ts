@@ -15,7 +15,7 @@ vi.mock("../transport/lib/use-query-with-parse", () => ({
 }));
 
 import { useGenreRemoteSearch } from "./useGenreRemoteSearch";
-import { GenreSearchResultsSchema } from "./schemas/genre-search";
+import { zV1GenresSearchListResponse } from "@behindthemusictree/grow-api";
 
 const getBackendBaseUrl = () => "https://backend.example.com";
 
@@ -38,18 +38,18 @@ describe("useGenreRemoteSearch", () => {
   });
 
   it("queries genres/search/ with the debounced trimmed query and tree filter", () => {
-    renderHook(() => useGenreRemoteSearch(getBackendBaseUrl, " bossa ", { treeName: "canonical", limit: 20 }));
+    renderHook(() => useGenreRemoteSearch(getBackendBaseUrl, " bossa ", { treeName: "global", limit: 20 }));
     act(() => {
       vi.advanceTimersByTime(250);
     });
 
     const { queryKey, enabled, queryFn, schema } = useQueryWithParseMock.mock.calls.at(-1)?.[0];
-    expect(queryKey).toEqual(["genreSearch", { q: "bossa", limit: 20, treeName: "canonical" }]);
+    expect(queryKey).toEqual(["genreSearch", { q: "bossa", limit: 20, treeName: "global" }]);
     expect(enabled).toBe(true);
-    expect(schema).toBe(GenreSearchResultsSchema);
+    expect(schema).toBe(zV1GenresSearchListResponse);
     const signal = new AbortController().signal;
     queryFn({ signal });
-    expect(fetchMock).toHaveBeenCalledWith("genres/search/", true, false, { signal }, { q: "bossa", limit: 20, treeName: "canonical" });
+    expect(fetchMock).toHaveBeenCalledWith("genres/search/", true, false, { signal }, { q: "bossa", limit: 20, treeName: "global" });
   });
 
   it("omits treeName when not given and honours the enabled gate", () => {
