@@ -182,8 +182,8 @@ page clocks and input event timestamps. Neither trace nor DOM observations estab
 physical-display latency; CI results cannot establish the cause of a local-only delay.
 
 For browser/backend experiments without local browser storage, manually dispatch `Drag latency
-diagnostic` with `experiment=true` and `order=full-first` or `shell-first`. Each Linux and Intel
-macOS job runs sequentially: full and Shell calibrated suites in the selected order, full
+diagnostic` with `experiment=true` and `order=full-first` or `shell-first`. Each Linux, Intel macOS
+and ARM macOS job runs sequentially: full and Shell calibrated suites in the selected order, full
 Chromium with `--disable-gpu`, then full Chromium restored to its default arguments. All four
 suites retain both consumers, two fresh launches per cell, injected-delay calibration, audit
 assertions and the unchanged 100 ms budget. Failures are preserved; later phases still run and
