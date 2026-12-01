@@ -13,12 +13,14 @@ mkdirSync(output); // Refuse to overwrite an earlier experiment.
 const full = "chromium-headless", shell = "chromium-headless-shell";
 const controls = order === "full-first" ? [full, shell] : [shell, full];
 const plan = [
-  ...controls.map(project => ({ name: `control-${project}`, project, disableGpu: false, trace: false })),
-  { name: "gpu-disabled", project: full, disableGpu: true, trace: false },
-  { name: "gpu-restored", project: full, disableGpu: false, trace: false },
-  { name: "trace-default", project: full, disableGpu: false, trace: true },
-  { name: "trace-disabled", project: full, disableGpu: true, trace: true },
-  { name: "trace-shell", project: shell, disableGpu: false, trace: true },
+  ...controls.map(project => ({ name: `control-${project}`, project, disableGpu: false, promoteStage: false, trace: false })),
+  { name: "gpu-disabled", project: full, disableGpu: true, promoteStage: false, trace: false },
+  { name: "stage-promoted", project: full, disableGpu: false, promoteStage: true, trace: false },
+  { name: "gpu-restored", project: full, disableGpu: false, promoteStage: false, trace: false },
+  { name: "trace-default", project: full, disableGpu: false, promoteStage: false, trace: true },
+  { name: "trace-promoted", project: full, disableGpu: false, promoteStage: true, trace: true },
+  { name: "trace-disabled", project: full, disableGpu: true, promoteStage: false, trace: true },
+  { name: "trace-shell", project: shell, disableGpu: false, promoteStage: false, trace: true },
 ];
 const hash = path => createHash("sha256").update(readFileSync(new URL(path, import.meta.url))).digest("hex");
 const manifest = {
@@ -44,7 +46,8 @@ for (const phase of plan) {
     result = spawnSync("pnpm", args, {
       cwd: playground,
       env: { ...process.env, DRAG_LATENCY_REPETITIONS: "2",
-        DRAG_DIAGNOSTIC_DISABLE_GPU: phase.disableGpu ? "1" : "0", DRAG_DIAGNOSTIC_TRACE: phase.trace ? "1" : "0" },
+        DRAG_DIAGNOSTIC_DISABLE_GPU: phase.disableGpu ? "1" : "0", DRAG_DIAGNOSTIC_TRACE: phase.trace ? "1" : "0",
+        DRAG_DIAGNOSTIC_PROMOTE_STAGE: phase.promoteStage ? "1" : "0" },
       stdio: ["ignore", log, log],
     });
   } finally { closeSync(log); }

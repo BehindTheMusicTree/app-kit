@@ -8,6 +8,8 @@ export const sha256 = (data: string) => createHash("sha256").update(data).digest
 export type Consumer = "app-kit" | "standalone";
 const trace = process.env.DRAG_DIAGNOSTIC_TRACE;
 if (trace !== undefined && trace !== "0" && trace !== "1") throw new Error("DRAG_DIAGNOSTIC_TRACE must be 0 or 1");
+const promoteStage = process.env.DRAG_DIAGNOSTIC_PROMOTE_STAGE;
+if (promoteStage !== undefined && promoteStage !== "0" && promoteStage !== "1") throw new Error("DRAG_DIAGNOSTIC_PROMOTE_STAGE must be 0 or 1");
 type Point = { x: number; y: number };
 type Sample = Point & { at: number; k: number };
 type Input = Point & { type: string; at: number; buttons: number; eventTimestamp?: number };
@@ -70,6 +72,8 @@ export async function capture(
     });
     await page.goto(`${baseURL}/${consumer === "standalone" ? "drag-standalone.html" : ""}`);
     await page.locator('.gtv-wheel-container[aria-busy="false"]').waitFor();
+    // Experiment: keep the stage composited before the gesture so drag start does not promote it (#593).
+    if (promoteStage === "1") await page.addStyleTag({ content: ".gtv-wheel-stage { will-change: transform; }" });
     await page.waitForTimeout(1500);
     const preparation = await page.evaluate(() => {
       const viewport = document.querySelector<HTMLElement>(".gtv-wheel-container")!;
