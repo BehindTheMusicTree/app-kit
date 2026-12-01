@@ -72,7 +72,8 @@ export async function capture(
     });
     await page.goto(`${baseURL}/${consumer === "standalone" ? "drag-standalone.html" : ""}`);
     await page.locator('.gtv-wheel-container[aria-busy="false"]').waitFor();
-    // Experiment: keep the stage composited before the gesture so drag start does not promote it (#593).
+    // Experiment (#593): composite the wheel content, a static child of the moving stage wrapper, before
+    // the gesture, so the wrapper promoted at drag start has no content left to rasterize.
     if (promoteStage === "1") await page.addStyleTag({ content: ".gtv-wheel-stage { will-change: transform; }" });
     await page.waitForTimeout(1500);
     const preparation = await page.evaluate(() => {
