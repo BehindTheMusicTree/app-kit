@@ -9,10 +9,11 @@ const playlist = {
   ...identity, ...counts, catalogue: counts, criteria: identity, parent: null, root: identity,
   tracksCount: 139, createdOn: "2026-01-01T00:00:00Z", updatedOn: null, isUnacceptedRoot: false,
 };
+const wikidataIdentity = { ...identity, wikidataId: "Q8341" };
 const detail = {
-  ...identity, catalogue: counts, criteriaPlaylist: { ...identity, ...counts },
-  parent: null, root: identity, children: [], ascendants: [], descendants: [],
-  summary: null, tracks: [], essentialSongs: [], tracksCount: 0, updatedOn: null,
+  ...wikidataIdentity, catalogue: counts, criteriaPlaylist: { ...identity, ...counts },
+  parent: null, root: wikidataIdentity, children: [], ascendants: [], side: "left",
+  essentialSongs: [], tracksCount: 0, createdOn: "2026-01-01T00:00:00Z", updatedOn: null,
 };
 
 describe("reference genre contracts", () => {
@@ -21,11 +22,17 @@ describe("reference genre contracts", () => {
     expect(ReferenceGenrePlaylistSchema.parse(playlist)).toMatchObject({ ...counts, catalogue: counts });
   });
 
-  it("accepts detail without embedded tracks, descendants or a playlist", () => {
-    const { tracks: _tracks, descendants: _descendants, ...response } = detail;
-    expect(ReferenceGenreDetailedSchema.parse({ ...response, criteriaPlaylist: null })).toMatchObject({
-      uuid: identity.uuid, criteriaPlaylist: null, catalogue: counts,
-    });
+  it("rejects detail without a criteria playlist", () => {
+    expect(ReferenceGenreDetailedSchema.safeParse({ ...detail, criteriaPlaylist: null }).success).toBe(false);
+  });
+
+  it("rejects inconsistent catalogue and playlist counts", () => {
+    const inclusive = (global: number, all: number) => ({ genreOnlyTracksCount: 5, genreAndSubgenresTracksCount: { global, regional: 5, all } });
+    const parse = (override: object) => ReferenceGenreDetailedSchema.safeParse({ ...detail, ...override }).success;
+    expect(parse({ catalogue: inclusive(10, 10) })).toBe(true);
+    expect(parse({ catalogue: inclusive(4, 10) })).toBe(false);
+    expect(parse({ catalogue: inclusive(10, 8) })).toBe(false);
+    expect(parse({ criteriaPlaylist: { ...identity, ...inclusive(4, 10) } })).toBe(false);
   });
 
   it("requires both populations on music summaries while keeping identities minimal", () => {

@@ -153,13 +153,15 @@ function deferredOverview(id: string) {
 
 function overview(id: string, withImage = true): CriteriaOverview {
   const name = playlists.find((p) => p.criteria.uuid === id)!.name;
+  // `side` and `essentialSongs` are required by the generated reference overview schema.
   return {
+    side: "left", essentialSongs: [],
     uuid: makeGenreUuid(id), name, summary: `About ${name}`, description: null, summarySourceUrl: null,
     image: withImage ? {
       url: `https://images.test/${id}.jpg`, pageUrl: `https://commons.test/${id}`,
       author: `${name} photographer`, license: "CC BY 4.0", licenseUrl: "https://license.test/by/4.0",
     } : null,
-  };
+  } as CriteriaOverview;
 }
 
 const coverProps = {

@@ -22,7 +22,7 @@ import {
   GenreCatalogueCountsSchema,
   CriteriaMinimumSchema,
   type CriteriaPlaylistSimple,
-  type CriteriaMinimum,
+  type CriteriaDetailed,
   type CriteriaOverview,
   type GenreUuid,
   GenreUuidSchema,
@@ -60,7 +60,10 @@ export type GenreDetailPanelProps<O extends CriteriaOverview> = {
 // Relatives from the detail endpoint carry no song count, so the family dots share one size.
 const RELATIVE_ITEM_COUNT = 1;
 
-function toNode(genre: CriteriaMinimum, parentId: string | null): GenreTreeNode {
+/** A relative as either scope serves it: the generated reference one has no side and a plain uuid. */
+type GenreRelative = { uuid: string; name: string; side?: "core" | "pop" | null; wikidataId?: string | null };
+
+function toNode(genre: GenreRelative, parentId: string | null): GenreTreeNode {
   return {
     id: genre.uuid,
     parentId,
@@ -98,12 +101,12 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
   const view = useMemo(() => {
     if (!detail) return null;
     const rootColor = getGenreTreeColor(detail.root.wikidataId);
-    const relative = (genre: CriteriaMinimum, parentId: string | null): InfoPanelChild => ({
+    const relative = (genre: GenreRelative, parentId: string | null): InfoPanelChild => ({
       node: toNode(genre, parentId),
-      ...(treeStyles?.get(genre.uuid) ?? { fill: tintSurface(rootColor), textColor: TEXT_COLOR }),
+      ...(treeStyles?.get(genre.uuid as GenreUuid) ?? { fill: tintSurface(rootColor), textColor: TEXT_COLOR }),
     });
     const ancestors = [...detail.ascendants].sort((a, b) => b.degree - a.degree);
-    const own = treeStyles?.get(detail.uuid) ?? { fill: rootColor, textColor: getTextColorOnFill(rootColor) };
+    const own = treeStyles?.get(detail.uuid as GenreUuid) ?? { fill: rootColor, textColor: getTextColorOnFill(rootColor) };
     return {
       node: {
         id: detail.uuid,
@@ -171,9 +174,9 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
     content: <>
       <GenreInfoPanelBody<O>
         family={<>{family}{!expanded && ancestors}</>}
-        genreUuid={detail.uuid}
-        genrePlaylist={hostPlaylist ?? (detail.criteriaPlaylist === null ? null : scope === "reference" ? { ...GenrePlaylistSummarySchema.parse(detail.criteriaPlaylist), criteria: CriteriaMinimumSchema.parse(detail) } : { ...detail.criteriaPlaylist, criteria: CriteriaMinimumSchema.parse(detail), tracksCount: detail.tracksCount })}
-        catalogue={detail.catalogue}
+        genreUuid={detail.uuid as GenreUuid}
+        genrePlaylist={hostPlaylist ?? (detail.criteriaPlaylist === null ? null : scope === "reference" ? { ...GenrePlaylistSummarySchema.parse(detail.criteriaPlaylist), criteria: CriteriaMinimumSchema.parse(detail) } : { ...(detail.criteriaPlaylist as NonNullable<CriteriaDetailed["criteriaPlaylist"]>), criteria: CriteriaMinimumSchema.parse(detail), tracksCount: detail.tracksCount })}
+        catalogue={detail.catalogue && GenreCatalogueCountsSchema.parse(detail.catalogue)}
         wikidataId={detail.wikidataId}
         scope={scope}
         getBackendBaseUrl={getBackendBaseUrl}
