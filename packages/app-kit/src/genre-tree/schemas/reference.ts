@@ -32,5 +32,5 @@ export interface GenreSearchParams {
 
 /** A song is playable when it has a video with no unplayable reason. */
 export function isSongSearchResultPlayable(result: SongSearchResult): boolean {
-  return result.youtubeVideo.unplayableReason === null;
+  return result.youtubeVideo !== null && result.youtubeVideo.unplayableReason === null;
 }

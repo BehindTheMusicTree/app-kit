@@ -11,7 +11,7 @@ const counts = { genreOnlyTracksCount: 1, genreAndSubgenresTracksCount: { all: 1
 const tree = [{
   ...playlist, ...counts, parent: null, root: playlist,
   criteria: {
-    ...genre, wikidataId: null, parent: null, createdOn: "2026-01-01T00:00:00Z", side: "core",
+    ...genre, wikidataId: null, parent: null, createdOn: "2026-01-01T00:00:00Z", side: "core", treeName: "global",
     primaryParents: [], secondaryParents: [],
   },
   catalogue: counts, tracksCount: 1, songsCount: 1, createdOn: "2026-01-01T00:00:00Z",

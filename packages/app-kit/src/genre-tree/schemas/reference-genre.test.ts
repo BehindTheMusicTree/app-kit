@@ -23,7 +23,7 @@ const identity = { uuid: "ec29efb8-3fc6-4e3b-9f24-98e9974d7979", name: "Jazz" };
 const counts = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global: 139, regional: 2, all: 140 } };
 const wikidataIdentity = { ...identity, wikidataId: "Q8341" };
 const criteria = {
-  ...wikidataIdentity, parent: identity, createdOn: "2026-01-01T00:00:00Z", side: "core",
+  ...wikidataIdentity, parent: identity, createdOn: "2026-01-01T00:00:00Z", side: "core", treeName: "global",
   primaryParents: [], secondaryParents: [],
 };
 const playlist = {
@@ -31,7 +31,7 @@ const playlist = {
   tracksCount: 139, songsCount: 139, createdOn: "2026-01-01T00:00:00Z", updatedOn: null, isUnacceptedRoot: false, isUmbrella: false, scene: null,
 };
 const detail = {
-  ...wikidataIdentity, catalogue: counts, criteriaPlaylist: { ...identity, ...counts },
+  ...wikidataIdentity, summary: "Jazz", catalogue: counts, criteriaPlaylist: { ...identity, ...counts },
   parent: null, root: wikidataIdentity, children: [], ascendants: [], side: "left",
   essentialSongs: [], tracksCount: 0, createdOn: "2026-01-01T00:00:00Z", updatedOn: null,
 };
@@ -40,10 +40,6 @@ describe("reference genre contracts", () => {
   it("preserves distinct catalogue and playlist summaries on tree and detail responses", () => {
     expect(ReferenceGenreDetailedSchema.parse(detail).criteriaPlaylist).toMatchObject(counts);
     expect(ReferenceGenrePlaylistSchema.parse([playlist])[0]).toMatchObject({ ...counts, catalogue: counts });
-  });
-
-  it("accepts detail without a criteria playlist", () => {
-    expect(ReferenceGenreDetailedSchema.parse({ ...detail, criteriaPlaylist: null }).criteriaPlaylist).toBeNull();
   });
 
   it("rejects inconsistent catalogue and playlist counts", () => {
@@ -90,21 +86,10 @@ describe("grow-api generated roots accept the captured responses", () => {
     ["searchArtists", zV1ArtistsSearchListResponse],
     ["searchGenres", zV1GenresSearchListResponse],
     ["artistCounts", zV1ArtistsGenreCountsListResponse],
+    ["playlistTracks", zV1GenrePlaylistsTracksListResponse],
   ])("%s", (name, schema) => {
     const result = schema.safeParse(fixture(name));
     expect(result.error?.issues ?? []).toEqual([]);
-  });
-
-  // grow-api#672: the backend sends `album: null` for tracks without album; the generated root requires an object.
-  it("playlistTracks differ from the generated root only by nullable albums", () => {
-    const page = fixture("playlistTracks");
-    const issues = zV1GenrePlaylistsTracksListResponse.safeParse(page).error?.issues ?? [];
-    expect(issues.length).toBeGreaterThan(0);
-    expect(issues.every((issue) => issue.path.at(-1) === "album")).toBe(true);
-
-    const withAlbum = structuredClone(page);
-    for (const rel of withAlbum.results) rel.track.album ??= { uuid: "00000000-0000-4000-8000-000000000001", name: "Album", albumArtists: [] };
-    expect(zV1GenrePlaylistsTracksListResponse.safeParse(withAlbum).error?.issues ?? []).toEqual([]);
   });
 });
 
@@ -176,5 +161,6 @@ describe("isSongSearchResultPlayable", () => {
     const result = (unplayableReason: string | null) => ({ youtubeVideo: { unplayableReason } }) as unknown as SongSearchResult;
     expect(isSongSearchResultPlayable(result(null))).toBe(true);
     expect(isSongSearchResultPlayable(result("blocked"))).toBe(false);
+    expect(isSongSearchResultPlayable({ youtubeVideo: null } as unknown as SongSearchResult)).toBe(false);
   });
 });
