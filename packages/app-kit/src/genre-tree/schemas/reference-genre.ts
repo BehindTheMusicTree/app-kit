@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { zV1GenresRetrieveResponse, zV1GenrePlaylistsTreeListResponse } from "@behindthemusictree/grow-api";
-import { CriteriaDetailedSchema } from "./criteria/detailed";
 import { CriteriaPlaylistSimpleSchema } from "./criteria-playlist/simple";
-import { GenreCountsSchema, GenrePlaylistSummarySchema } from "./genre-music";
 
 interface GenreCountsShape {
   genreOnlyTracksCount: number;
@@ -21,29 +19,12 @@ function checkGenreCounts(counts: GenreCountsShape, path: (string | number)[], c
   }
 }
 
-// The previous local schema accepted a null `criteriaPlaylist` (a genre without a playlist); the generated root
-// declares it non-null. Keep it nullable here until grow-api#672 settles the contract.
-export const ReferenceGenreDetailedSchema = zV1GenresRetrieveResponse
-  .extend({ criteriaPlaylist: zV1GenresRetrieveResponse.shape.criteriaPlaylist.nullable() })
-  .superRefine((genre, ctx) => {
-    checkGenreCounts(genre.catalogue, ["catalogue"], ctx);
-    if (genre.criteriaPlaylist) checkGenreCounts(genre.criteriaPlaylist, ["criteriaPlaylist"], ctx);
-  });
-
-
-// grow-api@0.1.0-next.8 omits the playlist-level genre counts that the backend sends (grow-api#672 declares them);
-// they are read here so the invariants hold, and the extension is redundant once next.9 is the floor.
-const generatedTreeRow = zV1GenrePlaylistsTreeListResponse.element;
-
-// The backend sends null for a root playlist's `parent` and `criteria` (and a root criteria's `parent`); the generated
-// roots declare them non-null. Relax them here until grow-api declares the nullability.
-const ReferenceGenrePlaylistRowSchema = generatedTreeRow.extend({
-  ...GenreCountsSchema.shape,
-  criteria: generatedTreeRow.shape.criteria
-    .extend({ parent: generatedTreeRow.shape.criteria.shape.parent.nullable() })
-    .nullable(),
-  parent: generatedTreeRow.shape.parent.nullable(),
+export const ReferenceGenreDetailedSchema = zV1GenresRetrieveResponse.superRefine((genre, ctx) => {
+  checkGenreCounts(genre.catalogue, ["catalogue"], ctx);
+  if (genre.criteriaPlaylist) checkGenreCounts(genre.criteriaPlaylist, ["criteriaPlaylist"], ctx);
 });
+
+const ReferenceGenrePlaylistRowSchema = zV1GenrePlaylistsTreeListResponse.element;
 
 export const ReferenceGenrePlaylistSchema = z.array(ReferenceGenrePlaylistRowSchema).superRefine((playlists, ctx) => {
   playlists.forEach((playlist, index) => {
