@@ -7,7 +7,7 @@ const counts = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global
 const genres = [{ uuid: pop, name: "Picture Pop" }, { uuid: rock, name: "Imageless Rock" }];
 const playlists = genres.map((genre, index) => {
   const uuid = `20000000-0000-4000-8000-00000000000${index + 1}`;
-  const criteria = { ...genre, wikidataId: null, parent: null, createdOn: "2026-01-01T00:00:00Z", side: "core",
+  const criteria = { ...genre, wikidataId: null, parent: null, createdOn: "2026-01-01T00:00:00Z", side: "core", treeName: "global",
     primaryParents: [], secondaryParents: [] };
   return { uuid, name: genre.name, criteria, root: { uuid, name: genre.name }, parent: null,
     tracksCount: 0, songsCount: 0, ...counts, catalogue: counts, viewsCount: 0, isUnacceptedRoot: false,
