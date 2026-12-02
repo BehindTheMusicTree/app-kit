@@ -161,5 +161,6 @@ describe("isSongSearchResultPlayable", () => {
     const result = (unplayableReason: string | null) => ({ youtubeVideo: { unplayableReason } }) as unknown as SongSearchResult;
     expect(isSongSearchResultPlayable(result(null))).toBe(true);
     expect(isSongSearchResultPlayable(result("blocked"))).toBe(false);
+    expect(isSongSearchResultPlayable({ youtubeVideo: null } as unknown as SongSearchResult)).toBe(false);
   });
 });
