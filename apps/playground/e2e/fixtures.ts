@@ -40,7 +40,7 @@ export const test = base.extend<{ fixtureApi: void }>({
       else if (path === `artists/${artistUuid}/`) data = {
         uuid: artistUuid, name: "Cover Artist", musicbrainzArtistId: null, type: "person", country: null,
         beginYear: null, endYear: null, ended: false, links: [], members: [], memberOf: [], albums: [],
-        tracksCount: 0, playableTracksCount: 0, image, origin: null, createdOn: "2026-01-01T00:00:00Z",
+        tracksCount: 0, playableTracksCount: 0, image, origin: null, createdOn: "2026-01-01T00:00:00Z", updatedOn: null,
       };
       else {
         const genre = genres.find((genre) => path === `genres/${genre.uuid}/` || path === `genres/${genre.uuid}/overview/`);
@@ -49,7 +49,7 @@ export const test = base.extend<{ fixtureApi: void }>({
             ...genre, summary: `${genre.name} summary. `.repeat(100), description: null, summarySourceUrl: null,
             side: null, essentialSongs: [], image: genre.uuid === pop ? image : null,
           } : { ...genre, summary: null, parent: null, ascendants: [], children: [], root: { ...genre, wikidataId: null },
-            catalogue: counts, criteriaPlaylist: null, essentialSongs: [], tracksCount: 0, updatedOn: null,
+            catalogue: counts, criteriaPlaylist: { uuid: playlists[genres.indexOf(genre)].uuid, name: genre.name, ...counts }, essentialSongs: [], tracksCount: 0, updatedOn: null,
             side: null, createdOn: "2026-01-01T00:00:00Z", wikidataId: null };
         } else {
           unexpected.push(`${route.request().method()} ${path}${url.search}`);
