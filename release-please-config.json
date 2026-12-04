@@ -4,9 +4,6 @@
     ".": {
       "release-type": "simple",
       "include-component-in-tag": false,
-      "exclude-paths": [
-        "apps/playground/latency"
-      ],
       "extra-files": [
         {
           "type": "json",
