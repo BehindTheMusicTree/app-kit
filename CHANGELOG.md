@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [44.1.0](https://github.com/BehindTheMusicTree/app-kit/compare/v44.0.4...v44.1.0) (2026-12-05)
+
+
+### Features
+
+* **genre-tree:** expose the region lexicon itemId ([#624](https://github.com/BehindTheMusicTree/app-kit/issues/624)) ([bdeb7fb](https://github.com/BehindTheMusicTree/app-kit/commit/bdeb7fb84add479d11f2f535e5bc9366c18efbd9))
+
 ## [44.0.4](https://github.com/BehindTheMusicTree/app-kit/compare/v44.0.3...v44.0.4) (2026-12-04)
 
 
