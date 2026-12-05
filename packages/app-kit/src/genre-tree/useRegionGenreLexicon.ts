@@ -8,8 +8,17 @@ import type { RegionGenreLexiconEntry } from "./schemas/reference";
 
 const EMPTY_ENTRIES: RegionGenreLexiconEntry[] = [];
 
-/** Every genre the region map index references, loaded once on demand (`regions/map/genres/`). */
-export function useRegionGenreLexicon(getBackendBaseUrl: () => string, enabled: boolean) {
+/**
+ * Named so the declaration refers to the consumer's installed grow-api schema rather than inlining
+ * the entry fields of the grow-api this package was built against.
+ */
+export type RegionGenreLexicon = { entries: RegionGenreLexiconEntry[]; isError: boolean; isPending: boolean };
+
+/**
+ * Every genre the region map index references, loaded once on demand (`regions/map/genres/`).
+ * Each entry's `itemId` is the index's item ID (a QID or a `LOCAL:` graph ID).
+ */
+export function useRegionGenreLexicon(getBackendBaseUrl: () => string, enabled: boolean): RegionGenreLexicon {
   const { fetch } = useFetchWrapper(getBackendBaseUrl);
   const { data, isError, isPending } = useQueryWithParse({
     queryKey: genreSearchQueryKeys.regionLexicon(),
