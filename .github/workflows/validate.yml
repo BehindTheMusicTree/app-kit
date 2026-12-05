@@ -48,7 +48,7 @@ jobs:
     needs: build
     permissions:
       contents: read
-    uses: BehindTheMusicTree/github-workflows/.github/workflows/coverage.yml@b6b1f3922b06554dceac5fec7e7e5746b9bf7373 # v6.9.0
+    uses: BehindTheMusicTree/github-workflows/.github/workflows/coverage.yml@02de9e46e8450bbe63cf348f8b6b3f6e5a82370b # v6.9.1
     with:
       # Floor shared by both packages; their vitest configs keep stricter per-package thresholds.
       line: 85
