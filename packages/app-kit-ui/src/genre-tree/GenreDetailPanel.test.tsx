@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent, renderHook } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { screen, fireEvent, renderHook, within } from "@testing-library/react";
 import { render, TrackNounWrapper } from "../test-utils";
 
 const { useFetchGenreDetailMock, useFetchGenreOverviewMock, bodyMock } = vi.hoisted(() => ({ useFetchGenreDetailMock: vi.fn(), useFetchGenreOverviewMock: vi.fn(), bodyMock: vi.fn() }));
@@ -30,15 +30,23 @@ import { getGenreTreeColor, getTextColorOnFill, TEXT_COLOR, tintSurface } from "
 import { makeGenrePlaylistUuid, makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
 
 const root = { uuid: makeGenreUuid("root"), name: "World music", wikidataId: "Q1" };
+const west = { uuid: makeGenreUuid("west"), name: "Music of Western Europe" };
+const europe = { uuid: makeGenreUuid("europe"), name: "Music of Europe" };
+const franceUuid = makeGenreUuid("france");
 const detail = {
-  uuid: makeGenreUuid("france"),
+  uuid: franceUuid,
   name: "Music of France",
   wikidataId: "Q672134",
-  parent: { uuid: makeGenreUuid("west"), name: "Music of Western Europe" },
+  parent: west,
   ascendants: [
-    { ascendant: { uuid: makeGenreUuid("west"), name: "Music of Western Europe" }, degree: 1 },
+    { ascendant: west, degree: 1 },
     { ascendant: root, degree: 3 },
-    { ascendant: { uuid: makeGenreUuid("europe"), name: "Music of Europe" }, degree: 2 },
+    { ascendant: europe, degree: 2 },
+  ],
+  ancestorEdges: [
+    { parentUuid: west.uuid, childUuid: franceUuid },
+    { parentUuid: europe.uuid, childUuid: west.uuid },
+    { parentUuid: root.uuid, childUuid: europe.uuid },
   ],
   root,
   children: [{ uuid: makeGenreUuid("brittany"), name: "Music of Brittany" }],
@@ -62,9 +70,12 @@ const renderPanel = (props: Partial<React.ComponentProps<typeof GenreDetailPanel
 describe("GenreDetailPanel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
     useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: detail });
     useFetchGenreOverviewMock.mockReturnValue({ data: undefined });
   });
+
+  afterEach(() => vi.unstubAllGlobals());
 
   it("passes the overview image to the panel cover without duplicating it in the body", () => {
     useFetchGenreOverviewMock.mockReturnValue({ data: { name: detail.name, image: { url: "/genre.jpg" } } });
@@ -123,6 +134,45 @@ describe("GenreDetailPanel", () => {
     renderPanel();
 
     expect(screen.getAllByText("Music of France").length).toBeGreaterThan(0);
+  });
+
+  it("renders a shared ancestor once, with both branches, and selects it by genre UUID", () => {
+    const left = { uuid: makeGenreUuid("left"), name: "Left branch" };
+    const right = { uuid: makeGenreUuid("right"), name: "Right branch" };
+    const ancestorEdges = [
+      { parentUuid: root.uuid, childUuid: left.uuid },
+      { parentUuid: root.uuid, childUuid: right.uuid },
+      { parentUuid: left.uuid, childUuid: detail.uuid },
+      { parentUuid: right.uuid, childUuid: detail.uuid },
+    ];
+    useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: {
+      ...detail,
+      parent: left,
+      ascendants: [{ ascendant: left, degree: 1 }, { ascendant: right, degree: 1 }, { ascendant: root, degree: 2 }],
+      ancestorEdges,
+    } });
+    const onSelectGenre = vi.fn();
+    renderPanel({ onSelectGenre });
+
+    const graph = within(screen.getByRole("list", { name: "Genre ancestry" }));
+    const shared = graph.getByRole("button", { name: root.name });
+    expect(graph.getAllByRole("listitem")).toHaveLength(4);
+    expect(graph.getByRole("button", { name: left.name })).toHaveAccessibleDescription(`Parents: ${root.name}`);
+    expect(graph.getByRole("button", { name: right.name })).toHaveAccessibleDescription(`Parents: ${root.name}`);
+    const current = graph.getByText(detail.name);
+    expect(current).toHaveAttribute("aria-current", "true");
+    expect(current).toHaveAccessibleDescription(`Parents: ${left.name}, ${right.name}`);
+    fireEvent.click(shared);
+    expect(onSelectGenre).toHaveBeenCalledExactlyOnceWith(root.uuid);
+  });
+
+  it("omits ancestry for a reference root even in the expanded panel", () => {
+    useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: {
+      ...detail, ...root, root, parent: null, ascendants: [], ancestorEdges: [],
+    } });
+    renderPanel({ genreUuid: root.uuid, expanded: true });
+    expect(screen.queryByText("Ancestors")).not.toBeInTheDocument();
+    expect(screen.getByText("Family")).toBeInTheDocument();
   });
 
   it("selects a family genre when its chip is clicked", () => {

@@ -66,7 +66,7 @@
     "test": "vitest run --coverage"
   },
   "peerDependencies": {
-    "@behindthemusictree/grow-api": ">=0.1.0-next.17 <0.2.0",
+    "@behindthemusictree/grow-api": ">=0.1.0-next.22 <0.2.0",
     "@tanstack/react-query": ">=5.0.0",
     "next": ">=14.0.0",
     "react": ">=18.0.0",
@@ -77,7 +77,7 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@behindthemusictree/grow-api": "0.1.0-next.17",
+    "@behindthemusictree/grow-api": "0.1.0-next.22",
     "@tanstack/react-query": "^5.72.2",
     "@testing-library/jest-dom": "^7.0.0",
     "@testing-library/react": "^16.3.2",

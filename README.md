@@ -37,10 +37,13 @@ Pieces are decoupled from any single app: `PlayerProvider` takes an injected `lo
 
 `reference` reads (genres, genre playlists and tree, artists, songs, searches, region lexicon, song
 history) are parsed with the Zod roots generated in `@behindthemusictree/grow-api`, a peer
-dependency (`>=0.1.0-next.9 <0.2.0`). app-kit only adds what the generated roots cannot express:
+dependency (`>=0.1.0-next.22 <0.2.0`). app-kit only adds what the generated roots cannot express:
 count invariants, http(s)-only links and images, and re-parsing into the branded shapes shared with
-the `me` scope. A contract test
-(`schemas/reference.contract.test.ts`) parses captured responses from `src/genre-tree/__fixtures__/grow/`.
+the `me` scope. Reference schema tests parse fixtures from `src/genre-tree/__fixtures__/grow/`.
+
+Consumers must upgrade the `grow-api` peer and use a Grow backend that returns `ancestorEdges`
+on reference genre details before adopting this version of app-kit. An empty array identifies
+a root; a missing field is invalid. The `me` detail contract is unchanged.
 
 ## Genre music summaries
 
@@ -89,7 +92,9 @@ panel. `onSelectedGenreUuidChange` reports branded `GenreUuid` values. Renderer 
 visualization/playback identities; they are never selection aliases.
 
 A selected genre loads its own detail endpoint even when it has no node or
-playlist. Family and ancestor navigation reports genre UUIDs. Genre share targets
+playlist. Family and ancestor navigation reports genre UUIDs. In the reference detail panel,
+Ancestors renders the direct `ancestorEdges` as a graph, with one node per genre UUID and the
+selected genre at the bottom. The personal panel retains its ancestry list. Genre share targets
 use `{ kind: "genre", genreUuid, name, scope }` (plus optional artist context).
 Hosts should write `?genre=<genre UUID>` consistently across views and handle old
 playlist links as unavailable entities, without reinterpreting them.

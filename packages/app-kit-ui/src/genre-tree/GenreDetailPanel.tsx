@@ -3,6 +3,7 @@
 import { useMemo, type ReactNode, type ComponentProps } from "react";
 import {
   GenreNodeAncestors,
+  GenreNodeAncestryGraph,
   GenreNodeFamily,
   getGenreTreeColor,
   getTextColorOnFill,
@@ -101,12 +102,21 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
   const view = useMemo(() => {
     if (!detail) return null;
     const rootColor = getGenreTreeColor(detail.root.wikidataId);
+    const relativeStyle = (genre: GenreRelative) =>
+      treeStyles?.get(genre.uuid as GenreUuid) ?? { fill: tintSurface(rootColor), textColor: TEXT_COLOR };
     const relative = (genre: GenreRelative, parentId: string | null): InfoPanelChild => ({
       node: toNode(genre, parentId),
-      ...(treeStyles?.get(genre.uuid as GenreUuid) ?? { fill: tintSurface(rootColor), textColor: TEXT_COLOR }),
+      ...relativeStyle(genre),
     });
-    const ancestors = [...detail.ascendants].sort((a, b) => b.degree - a.degree);
     const own = treeStyles?.get(detail.uuid as GenreUuid) ?? { fill: rootColor, textColor: getTextColorOnFill(rootColor) };
+    const personalAncestors = scope === "me" ? [...detail.ascendants].sort((a, b) => b.degree - a.degree) : [];
+    const referenceAncestry = scope === "reference" && "ancestorEdges" in detail && detail.ancestorEdges.length > 0 ? {
+      nodes: [
+        { id: detail.uuid, name: detail.name, ...own },
+        ...detail.ascendants.map(({ ascendant }) => ({ id: ascendant.uuid, name: ascendant.name, ...relativeStyle(ascendant) })),
+      ],
+      edges: detail.ancestorEdges.map(({ parentUuid, childUuid }) => ({ parentId: parentUuid, childId: childUuid })),
+    } : null;
     return {
       node: {
         id: detail.uuid,
@@ -119,9 +129,10 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
       textColor: own.textColor,
       parentNode: detail.parent ? relative(detail.parent, null) : null,
       childNodes: detail.children.map((child) => relative(child, detail.uuid)),
-      ancestorNodes: ancestors.map(({ ascendant }, index) =>
-        relative(ascendant, index === 0 ? null : ancestors[index - 1].ascendant.uuid),
+      personalAncestorNodes: personalAncestors.map(({ ascendant }, index) =>
+        relative(ascendant, index === 0 ? null : personalAncestors[index - 1].ascendant.uuid),
       ),
+      referenceAncestry,
     };
   }, [detail, scope, treeStyles]);
 
@@ -156,14 +167,16 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
       onSelectNode={selectGenre}
     />
   );
-  const ancestors = (
+  const ancestors = scope === "me" ? (
     <GenreNodeAncestors
       node={view.node}
       fill={view.fill}
       textColor={view.textColor}
-      ancestorNodes={view.ancestorNodes}
+      ancestorNodes={view.personalAncestorNodes}
       onSelectNode={selectGenre}
     />
+  ) : view.referenceAncestry && (
+    <GenreNodeAncestryGraph currentId={view.node.id} {...view.referenceAncestry} onSelectNode={selectGenre} />
   );
 
   return {

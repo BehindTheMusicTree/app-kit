@@ -4,7 +4,21 @@ export const pop = "10000000-0000-4000-8000-000000000001";
 export const rock = "10000000-0000-4000-8000-000000000002";
 export const artistUuid = "10000000-0000-4000-8000-000000000003";
 const counts = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { global: 0, regional: 0, all: 0 } };
-const genres = [{ uuid: pop, name: "Picture Pop" }, { uuid: rock, name: "Imageless Rock" }];
+const rockGenre = { uuid: rock, name: "Imageless Rock" };
+const genres = [{ uuid: pop, name: "Picture Pop" }, rockGenre];
+const left = { uuid: "10000000-0000-4000-8000-000000000004", name: "Left branch" };
+const right = { uuid: "10000000-0000-4000-8000-000000000005", name: "Right branch" };
+const popAncestry = {
+  parent: left,
+  root: { ...rockGenre, wikidataId: null },
+  ascendants: [
+    { ascendant: left, degree: 1 }, { ascendant: right, degree: 1 }, { ascendant: rockGenre, degree: 2 },
+  ],
+  ancestorEdges: [
+    { parentUuid: rock, childUuid: left.uuid }, { parentUuid: rock, childUuid: right.uuid },
+    { parentUuid: left.uuid, childUuid: pop }, { parentUuid: right.uuid, childUuid: pop },
+  ],
+};
 const playlists = genres.map((genre, index) => {
   const uuid = `20000000-0000-4000-8000-00000000000${index + 1}`;
   const criteria = { ...genre, wikidataId: null, parent: null, createdOn: "2026-01-01T00:00:00Z", side: "core", treeName: "global",
@@ -48,7 +62,8 @@ export const test = base.extend<{ fixtureApi: void }>({
           data = path.endsWith("/overview/") ? {
             ...genre, summary: `${genre.name} summary. `.repeat(100), description: null, summarySourceUrl: null,
             side: null, essentialSongs: [], image: genre.uuid === pop ? image : null,
-          } : { ...genre, summary: null, parent: null, ascendants: [], children: [], root: { ...genre, wikidataId: null },
+          } : { ...genre, summary: null, children: [],
+            ...(genre.uuid === pop ? popAncestry : { parent: null, ascendants: [], ancestorEdges: [], root: { ...genre, wikidataId: null } }),
             catalogue: counts, criteriaPlaylist: { uuid: playlists[genres.indexOf(genre)].uuid, name: genre.name, ...counts }, essentialSongs: [], tracksCount: 0, updatedOn: null,
             side: null, createdOn: "2026-01-01T00:00:00Z", wikidataId: null };
         } else {

@@ -32,7 +32,7 @@ const playlist = {
 };
 const detail = {
   ...wikidataIdentity, summary: "Jazz", catalogue: counts, criteriaPlaylist: { ...identity, ...counts },
-  parent: null, root: wikidataIdentity, children: [], ascendants: [], side: "left",
+  parent: null, root: wikidataIdentity, children: [], ascendants: [], ancestorEdges: [], side: "left",
   essentialSongs: [], tracksCount: 0, createdOn: "2026-01-01T00:00:00Z", updatedOn: null,
 };
 
@@ -40,6 +40,12 @@ describe("reference genre contracts", () => {
   it("preserves distinct catalogue and playlist summaries on tree and detail responses", () => {
     expect(ReferenceGenreDetailedSchema.parse(detail).criteriaPlaylist).toMatchObject(counts);
     expect(ReferenceGenrePlaylistSchema.parse([playlist])[0]).toMatchObject({ ...counts, catalogue: counts });
+  });
+
+  it("distinguishes an explicit root from missing or malformed ancestry", () => {
+    expect(ReferenceGenreDetailedSchema.parse(detail).ancestorEdges).toEqual([]);
+    expect(ReferenceGenreDetailedSchema.safeParse({ ...detail, ancestorEdges: undefined }).success).toBe(false);
+    expect(ReferenceGenreDetailedSchema.safeParse({ ...detail, ancestorEdges: [{ parentUuid: identity.uuid }] }).success).toBe(false);
   });
 
   it("rejects inconsistent catalogue and playlist counts", () => {
@@ -94,8 +100,14 @@ describe("grow-api generated roots accept the captured responses", () => {
 });
 
 describe("refined reference schemas accept the captured responses", () => {
+  it("preserves the direct edge in the reference detail fixture", () => {
+    const genre = fixture("genreDetail");
+    expect(ReferenceGenreDetailedSchema.parse(genre).ancestorEdges).toEqual([
+      { parentUuid: genre.parent.uuid, childUuid: genre.uuid },
+    ]);
+  });
+
   it.each([
-    ["genreDetail", ReferenceGenreDetailedSchema],
     ["tree", ReferenceGenrePlaylistSchema],
     ["artistDetail", ReferenceArtistSchema],
     ["artistCounts", ReferenceArtistGenreCountsSchema],

@@ -90,7 +90,7 @@ vi.mock("../../../app-kit/src/genre-tree/useGenre", async (importOriginal) => ({
     const playlist = playlists.find((p) => p.criteria.uuid === id);
     if (!playlist) return { status: "not-found" };
     return { status: "success", genre: { uuid: id, name: playlist.name, root: playlist.criteria,
-      parent: null, children: [], ascendants: [],
+      parent: null, children: [], ascendants: [], ancestorEdges: [],
       catalogue: counts,
       criteriaPlaylist: { ...playlist, uuid: makeGenrePlaylistUuid(playlist.uuid) }, tracksCount: 3,
     } };

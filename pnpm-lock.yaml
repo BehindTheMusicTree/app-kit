@@ -10,8 +10,8 @@ catalogs:
       specifier: ^12.13.0
       version: 12.13.0
     '@behindthemusictree/genre-tree-view':
-      specifier: 10.0.10
-      version: 10.0.10
+      specifier: 10.1.0
+      version: 10.1.0
     '@behindthemusictree/ui':
       specifier: ^0.26.0
       version: 0.26.0
@@ -45,7 +45,7 @@ importers:
         version: 12.13.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@behindthemusictree/genre-tree-view':
         specifier: 'catalog:'
-        version: 10.0.10(@behindthemusictree/ui@0.26.0(@behindthemusictree/brand@12.13.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 10.1.0(@behindthemusictree/ui@0.26.0(@behindthemusictree/brand@12.13.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@behindthemusictree/ui':
         specifier: 'catalog:'
         version: 0.26.0(@behindthemusictree/brand@12.13.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -103,8 +103,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@behindthemusictree/grow-api':
-        specifier: 0.1.0-next.17
-        version: 0.1.0-next.17(zod@4.6.7)
+        specifier: 0.1.0-next.22
+        version: 0.1.0-next.22(zod@4.6.7)
       '@tanstack/react-query':
         specifier: ^5.72.2
         version: 5.101.4(react@18.3.1)
@@ -161,7 +161,7 @@ importers:
     dependencies:
       '@behindthemusictree/genre-tree-view':
         specifier: 'catalog:'
-        version: 10.0.10(@behindthemusictree/ui@0.26.0(@behindthemusictree/brand@12.13.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 10.1.0(@behindthemusictree/ui@0.26.0(@behindthemusictree/brand@12.13.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -353,15 +353,15 @@ packages:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
 
-  '@behindthemusictree/genre-tree-view@10.0.10':
-    resolution: {integrity: sha512-/ScoQ4SF292hgS8dR8NU7pWP6YYnQZV7LXD3YHO/4Y1Og6L+40U1w3WYH2d+2vN+98ODsQx904y7ei9Abeas3w==}
+  '@behindthemusictree/genre-tree-view@10.1.0':
+    resolution: {integrity: sha512-lD4/V5aBJblIG5qffV3os4atbRswacWKssfUC40/Gey6Z6/OchJG8+S0qp2tDHvbGmXDkFGu+e6faqXyhKI5gA==}
     peerDependencies:
       '@behindthemusictree/ui': ^0.21.2 || ^0.25.0 || ^0.26.0
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
 
-  '@behindthemusictree/grow-api@0.1.0-next.17':
-    resolution: {integrity: sha512-obyB6JQxwFoyDGbOiwRmWuC3izsqzabIJd2FbK4iLFYi4vasKVbgcgpngwji4TMn8+5dm6C8PxtgTzLqaU4+zQ==}
+  '@behindthemusictree/grow-api@0.1.0-next.22':
+    resolution: {integrity: sha512-kB7F19Ek8j7cmNxRrZeuzsLlcxtS3Hlm4OMvRjg/raKQTASk43XrLW/yrFWeKMrFGR1a0xyjeo+yio64pVe4FQ==}
     peerDependencies:
       zod: ^4.6.0
 
@@ -2341,7 +2341,7 @@ snapshots:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
 
-  '@behindthemusictree/genre-tree-view@10.0.10(@behindthemusictree/ui@0.26.0(@behindthemusictree/brand@12.13.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@behindthemusictree/genre-tree-view@10.1.0(@behindthemusictree/ui@0.26.0(@behindthemusictree/brand@12.13.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@behindthemusictree/ui': 0.26.0(@behindthemusictree/brand@12.13.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       d3: 7.9.0
@@ -2349,7 +2349,7 @@ snapshots:
       react-dom: 18.3.1(react@18.3.1)
       react-icons: 5.7.0(react@18.3.1)
 
-  '@behindthemusictree/grow-api@0.1.0-next.17(zod@4.6.7)':
+  '@behindthemusictree/grow-api@0.1.0-next.22(zod@4.6.7)':
     dependencies:
       zod: 4.6.7
 
