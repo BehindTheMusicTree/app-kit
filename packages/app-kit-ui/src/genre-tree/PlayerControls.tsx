@@ -4,7 +4,7 @@ import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-rea
 import { formatTime, useTrackList } from "@behindthemusictree/app-kit/genre-tree";
 import { PlayStates, useCurrentTime, usePlayer } from "@behindthemusictree/app-kit/player";
 
-export default function PlayerControls() {
+export default function PlayerControls({ className }: { className?: string }) {
   const {
     duration,
     handlePlayPauseAction,
@@ -26,7 +26,7 @@ export default function PlayerControls() {
   return (
     <section
       aria-label="Player controls"
-      className="player-controls flex shrink-0 flex-col gap-2 border-b border-zinc-800 px-3 py-2 text-zinc-200"
+      className={`player-controls flex shrink-0 flex-col gap-2 border-b border-zinc-800 px-3 py-2 text-zinc-200 ${className ?? ""}`}
     >
       <div className="flex min-w-0 items-center gap-2 text-xs tabular-nums text-zinc-400">
         <span aria-label="Elapsed time">{formatTime(safeCurrentTime)}</span>
