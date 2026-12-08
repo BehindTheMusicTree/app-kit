@@ -173,6 +173,13 @@ export default function PlayerPanel({
     isMini && "flex min-w-0 flex-1 items-center gap-2",
   );
 
+  // Closing stops playback, which clears the track and hides every presentation.
+  const closeButton = playerTrackObject && (
+    <IconButton aria-label="Close player" onClick={stop} className="shrink-0">
+      <X aria-hidden="true" className="h-4 w-4" />
+    </IconButton>
+  );
+
   // Every slot below is a fixed child position: an absent slot renders `false`,
   // so the video wrapper keeps its index and its element identity.
   const header = (
@@ -190,11 +197,7 @@ export default function PlayerPanel({
       <span className={twMerge("min-w-0 truncate text-sm font-semibold", isExpanded && "flex-1 text-center")}>
         {title}
       </span>
-      {playerTrackObject && (
-        <IconButton aria-label="Close player" onClick={stop}>
-          <X aria-hidden="true" className="h-4 w-4" />
-        </IconButton>
-      )}
+      {closeButton}
     </div>
   );
 
@@ -289,6 +292,7 @@ export default function PlayerPanel({
           )}
           {isExpanded && <PlayerControls className="border-t border-zinc-800" />}
           {isMini && (playerTrackObject?.loadError ? miniRetry : miniPlay)}
+          {(isMini || isCompact) && closeButton}
           {isMini && <MiniProgressBar />}
         </div>
         {isCompact && <PlayerControls variant="compact" />}
