@@ -253,6 +253,16 @@ describe("PlayerPanel", () => {
       expect(retryPlayback).toHaveBeenCalledTimes(1);
     });
 
+    it("stops playback from the close button", () => {
+      const stop = vi.fn();
+      setupPanel(false, { stop });
+      render(<PlayerPanel presentation="mini" onExpand={onExpand} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Close player" }));
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(onExpand).not.toHaveBeenCalled();
+    });
+
     it("disables play button when track is not ready", () => {
       setupPanel(false, { playerTrackObject: { track: { title: "Song A" }, isReady: false, loadError: undefined } });
       render(<PlayerPanel presentation="mini" onExpand={onExpand} />);
@@ -307,6 +317,16 @@ describe("PlayerPanel", () => {
         return style.position === "absolute" || style.position === "fixed";
       });
       expect(overlappingSiblings).toHaveLength(0);
+    });
+
+    it("stops playback from the close button", () => {
+      const stop = vi.fn();
+      setupPanel(false, { stop });
+      render(<PlayerPanel presentation="compact" onExpand={onExpand} />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Close player" }));
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(onExpand).not.toHaveBeenCalled();
     });
 
     it("calls onExpand when title area is clicked", () => {
