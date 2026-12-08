@@ -3,7 +3,7 @@ import { screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { render } from "../test-utils";
 import { useRef } from "react";
 
-const { usePlayerMock, useVisibilityMock, useTrackListMock, PlayerVideoSurfaceMock, resetVideoSurfaceRef, getVideoSurfaceRef } = vi.hoisted(() => {
+const { usePlayerMock, useVisibilityMock, useTrackListMock, useCurrentTimeMock, PlayerVideoSurfaceMock, resetVideoSurfaceRef, getVideoSurfaceRef } = vi.hoisted(() => {
   let videoSurfaceRef: HTMLDivElement | null = null;
 
   function resetVideoSurfaceRef() { videoSurfaceRef = null; }
@@ -16,6 +16,7 @@ const { usePlayerMock, useVisibilityMock, useTrackListMock, PlayerVideoSurfaceMo
 
   return {
     usePlayerMock: vi.fn(),
+    useCurrentTimeMock: vi.fn(() => 45),
     useVisibilityMock: vi.fn(),
     useTrackListMock: vi.fn(),
     PlayerVideoSurfaceMock,
@@ -27,7 +28,7 @@ const { usePlayerMock, useVisibilityMock, useTrackListMock, PlayerVideoSurfaceMo
 vi.mock("@behindthemusictree/app-kit/player", () => ({
   usePlayer: usePlayerMock,
   PlayerVideoSurface: PlayerVideoSurfaceMock,
-  useCurrentTime: () => 45,
+  useCurrentTime: useCurrentTimeMock,
   PlayStates: { PLAYING: "PLAYING", PAUSED: "PAUSED", STOPPED: "STOPPED", LOADING: "LOADING" },
 }));
 vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
@@ -55,7 +56,9 @@ vi.mock("./track-list-sidebar/TrackListSidebar", () => ({
   ),
 }));
 vi.mock("./PlayerControls", () => ({
-  default: ({ className }: { className?: string }) => <div data-testid="player-controls" className={className} />,
+  default: ({ className, variant }: { className?: string; variant?: string }) => (
+    <div data-testid="player-controls" data-variant={variant ?? "full"} className={className} />
+  ),
 }));
 
 import PlayerPanel from "./PlayerPanel";
@@ -63,7 +66,6 @@ import PlayerPanel from "./PlayerPanel";
 const toggleTrackListSidebar = vi.fn();
 const onExpand = vi.fn();
 const onCollapse = vi.fn();
-const onPlayRequest = vi.fn();
 
 const setupPanel = (isTrackListSidebarVisible: boolean, overrides = {}) => {
   usePlayerMock.mockReturnValue({
@@ -190,12 +192,14 @@ describe("PlayerPanel", () => {
   });
 
   describe("mini", () => {
-    it("renders banner with title, play button, and progress bar; hides video", () => {
+    it("renders banner with title and play button; keeps the video collapsed, not unmounted", () => {
       setupPanel(false);
-      render(<PlayerPanel presentation="mini" onExpand={onExpand} onPlayRequest={onPlayRequest} />);
+      render(<PlayerPanel presentation="mini" onExpand={onExpand} />);
 
-      // Video is not rendered
-      expect(screen.queryByTestId("video")).not.toBeInTheDocument();
+      // Video stays mounted, taken out of the layout
+      const video = screen.getByTestId("video");
+      expect(video.parentElement).toHaveClass("absolute", "opacity-0");
+      expect(video.parentElement).not.toHaveClass("hidden");
       // No track list sidebar
       expect(screen.queryByTestId("sidebar")).not.toBeInTheDocument();
       // No player controls
@@ -215,39 +219,46 @@ describe("PlayerPanel", () => {
 
     it("calls onExpand when expand button is clicked", () => {
       setupPanel(false);
-      render(<PlayerPanel presentation="mini" onExpand={onExpand} onPlayRequest={onPlayRequest} />);
+      render(<PlayerPanel presentation="mini" onExpand={onExpand} />);
 
       fireEvent.click(screen.getByRole("button", { name: "Expand player" }));
       expect(onExpand).toHaveBeenCalledTimes(1);
     });
 
-    it("calls onPlayRequest when play button is clicked", () => {
-      setupPanel(false);
-      render(<PlayerPanel presentation="mini" onExpand={onExpand} onPlayRequest={onPlayRequest} />);
+    it("toggles play and pause through the shared player action", () => {
+      const handlePlayPauseAction = vi.fn();
+      setupPanel(false, { handlePlayPauseAction });
+      const { unmount } = render(<PlayerPanel presentation="mini" onExpand={onExpand} />);
 
       fireEvent.click(screen.getByRole("button", { name: "Play" }));
-      expect(onPlayRequest).toHaveBeenCalledTimes(1);
+      expect(handlePlayPauseAction).toHaveBeenCalledTimes(1);
+      unmount();
+
+      setupPanel(false, { playState: "PLAYING", handlePlayPauseAction });
+      render(<PlayerPanel presentation="mini" onExpand={onExpand} />);
+      fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+      expect(handlePlayPauseAction).toHaveBeenCalledTimes(2);
     });
 
     it("disables play button when track is not ready", () => {
       setupPanel(false, { playerTrackObject: { track: { title: "Song A" }, isReady: false, loadError: undefined } });
-      render(<PlayerPanel presentation="mini" onExpand={onExpand} onPlayRequest={onPlayRequest} />);
+      render(<PlayerPanel presentation="mini" onExpand={onExpand} />);
 
       expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
     });
 
     it("shows loading state with progress bar during LOADING", () => {
       setupPanel(false, { playState: "LOADING" });
-      render(<PlayerPanel presentation="mini" onExpand={onExpand} onPlayRequest={onPlayRequest} />);
+      render(<PlayerPanel presentation="mini" onExpand={onExpand} />);
 
       // Mini banner should render without error during LOADING
       expect(screen.getByText("Song A")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
     });
   });
 
   describe("compact", () => {
-    it("renders 200x200 video, title, artist, transport controls, and progress", () => {
+    it("renders 200x200 video, title, artist, and the compact player controls", () => {
       setupPanel(false);
       render(<PlayerPanel presentation="compact" onExpand={onExpand} />);
 
@@ -262,20 +273,11 @@ describe("PlayerPanel", () => {
       expect(screen.getByText("Song A")).toBeInTheDocument();
       expect(screen.getByText("Artist 1")).toBeInTheDocument();
 
-      // Transport controls
-      expect(screen.getByRole("button", { name: "Previous track" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument(); // paused state
-      expect(screen.getByRole("button", { name: "Next track" })).toBeInTheDocument();
-
-      // Progress bar
-      expect(screen.getByRole("slider", { name: "Seek" })).toBeInTheDocument();
-      expect(screen.getByText("0:45")).toBeInTheDocument();
-      expect(screen.getByText("2:00")).toBeInTheDocument();
+      // Transport and seek are rendered by PlayerControls in its compact variant
+      expect(screen.getByTestId("player-controls")).toHaveAttribute("data-variant", "compact");
 
       // No track list sidebar
       expect(screen.queryByTestId("sidebar")).not.toBeInTheDocument();
-      // No player controls component
-      expect(screen.queryByTestId("player-controls")).not.toBeInTheDocument();
     });
 
     it("video has no siblings positioned on top of it", () => {
@@ -302,48 +304,6 @@ describe("PlayerPanel", () => {
       expect(onExpand).toHaveBeenCalledTimes(1);
     });
 
-    it("play/pause, previous, next are connected", () => {
-      const handlePlayPauseAction = vi.fn();
-      const playNextTrack = vi.fn();
-      const playPreviousTrack = vi.fn();
-
-      setupPanel(false, { handlePlayPauseAction });
-      useTrackListMock.mockReturnValue({
-        hasNextTrack: true,
-        hasPreviousTrack: true,
-        playNextTrack,
-        playPreviousTrack,
-      });
-
-      render(<PlayerPanel presentation="compact" onExpand={onExpand} />);
-
-      fireEvent.click(screen.getByRole("button", { name: "Play" }));
-      expect(handlePlayPauseAction).toHaveBeenCalledTimes(1);
-
-      fireEvent.click(screen.getByRole("button", { name: "Next track" }));
-      expect(playNextTrack).toHaveBeenCalledTimes(1);
-
-      fireEvent.click(screen.getByRole("button", { name: "Previous track" }));
-      expect(playPreviousTrack).toHaveBeenCalledTimes(1);
-    });
-
-    it("disables controls when track is not ready", () => {
-      setupPanel(false, { playerTrackObject: { track: { title: "Song A" }, isReady: false, loadError: undefined } });
-      useTrackListMock.mockReturnValue({
-        hasNextTrack: true,
-        hasPreviousTrack: true,
-        playNextTrack: vi.fn(),
-        playPreviousTrack: vi.fn(),
-      });
-
-      render(<PlayerPanel presentation="compact" onExpand={onExpand} />);
-
-      expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "Previous track" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "Next track" })).toBeDisabled();
-      expect(screen.getByRole("slider", { name: "Seek" })).toBeDisabled();
-    });
-
     it("stays in compact when STOPPED with hasNextTrack (no flicker to mini)", () => {
       setupPanel(false, { playState: "STOPPED" });
       useTrackListMock.mockReturnValue({
@@ -357,7 +317,7 @@ describe("PlayerPanel", () => {
 
       // Should still show compact (video visible)
       expect(screen.getByTestId("video")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Next track" })).not.toBeDisabled();
+      expect(screen.getByTestId("player-controls")).toBeInTheDocument();
     });
   });
 
@@ -446,20 +406,42 @@ describe("PlayerPanel", () => {
     });
   });
 
-  describe("video surface presence across presentations", () => {
-    it("video surface is rendered in panel, compact, and expanded (hidden in mini)", () => {
+  describe("video surface identity across presentations", () => {
+    it("keeps the same video surface node and its child across every presentation", () => {
       setupPanel(true);
-      const { rerender } = render(<PlayerPanel presentation="panel" extendedWidth="500px" />);
-      expect(screen.getByTestId("video")).toBeInTheDocument();
+      const { rerender } = render(<PlayerPanel presentation="compact" onExpand={onExpand} />);
+      const video = screen.getByTestId("video");
+      // Stands in for the YouTube iframe, which must survive a presentation change.
+      const frame = document.createElement("iframe");
+      video.appendChild(frame);
 
-      rerender(<PlayerPanel presentation="compact" onExpand={onExpand} />);
-      expect(screen.getByTestId("video")).toBeInTheDocument();
+      const steps = [
+        <PlayerPanel presentation="expanded" onCollapse={onCollapse} />,
+        <PlayerPanel presentation="mini" onExpand={onExpand} />,
+        <PlayerPanel presentation="compact" onExpand={onExpand} />,
+        <PlayerPanel presentation="panel" extendedWidth="500px" />,
+        <PlayerPanel presentation="panel" isVisible={false} extendedWidth="500px" />,
+        <PlayerPanel presentation="mini" onExpand={onExpand} />,
+      ];
+      for (const step of steps) {
+        rerender(step);
+        expect(screen.getByTestId("video")).toBe(video);
+        expect(video.isConnected).toBe(true);
+        expect(video).toContainElement(frame);
+      }
+    });
 
-      rerender(<PlayerPanel presentation="expanded" onCollapse={onCollapse} />);
-      expect(screen.getByTestId("video")).toBeInTheDocument();
+    it("reads the clock only in the mini progress bar, not in panel or expanded", () => {
+      setupPanel(true);
+      useCurrentTimeMock.mockClear();
+      const { unmount } = render(<PlayerPanel presentation="panel" extendedWidth="500px" />);
+      unmount();
+      render(<PlayerPanel presentation="expanded" onCollapse={onCollapse} />);
+      expect(useCurrentTimeMock).not.toHaveBeenCalled();
 
-      rerender(<PlayerPanel presentation="panel" extendedWidth="500px" />);
-      expect(screen.getByTestId("video")).toBeInTheDocument();
+      cleanup();
+      render(<PlayerPanel presentation="mini" onExpand={onExpand} />);
+      expect(useCurrentTimeMock).toHaveBeenCalled();
     });
   });
 });
