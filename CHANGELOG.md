@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [44.3.0](https://github.com/BehindTheMusicTree/app-kit/compare/v44.2.0...v44.3.0) (2026-12-08)
+
+
+### Features
+
+* **app-kit-ui:** add close button to mini and compact players ([#631](https://github.com/BehindTheMusicTree/app-kit/issues/631)) ([28e6557](https://github.com/BehindTheMusicTree/app-kit/commit/28e655701839a9eaa01dd2b9dbc32974b19d87f8))
+
 ## [44.2.0](https://github.com/BehindTheMusicTree/app-kit/compare/v44.1.1...v44.2.0) (2026-12-08)
 
 
