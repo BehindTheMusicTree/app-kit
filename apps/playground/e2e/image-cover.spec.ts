@@ -21,16 +21,17 @@ async function loadedCover(page: Page, name: string) {
   return cover;
 }
 
-async function selectGenre(search: Locator, page: Page, name: string) {
+// Below md the picked name moves to the panel header, so the search field clears.
+async function selectGenre(search: Locator, page: Page, name: string, isMobile: boolean) {
   await search.fill(name);
   await page.getByRole("option").filter({ hasText: name }).click();
-  await expect(search).toHaveValue(name);
+  await expect(search).toHaveValue(isMobile ? "" : name);
 }
 
 test("genre cover scrolls beneath interactive search and clears across cached navigation", async ({ page, isMobile }) => {
   await page.goto(`/?genre=${pop}`);
   const search = page.getByRole("combobox", { name: /Search/ });
-  await expect(search).toHaveValue("Picture Pop");
+  await expect(search).toHaveValue(isMobile ? "" : "Picture Pop");
   const cover = await loadedCover(page, "Picture Pop");
   const panel = page.locator("[data-detail-panel]");
   const scroll = page.locator("[data-panel-cover-scroll]");
@@ -46,8 +47,13 @@ test("genre cover scrolls beneath interactive search and clears across cached na
   const coverBefore = await cover.boundingBox();
   expect(searchBefore).not.toBeNull();
   expect(coverBefore).not.toBeNull();
-  expect(searchBefore!.y).toBeGreaterThanOrEqual(coverBefore!.y);
-  expect(searchBefore!.y + searchBefore!.height).toBeLessThan(coverBefore!.y + coverBefore!.height);
+  // From md the cover starts behind the search; below md the panel header sits between them.
+  if (isMobile) {
+    expect(searchBefore!.y + searchBefore!.height).toBeLessThanOrEqual(coverBefore!.y);
+  } else {
+    expect(searchBefore!.y).toBeGreaterThanOrEqual(coverBefore!.y);
+    expect(searchBefore!.y + searchBefore!.height).toBeLessThan(coverBefore!.y + coverBefore!.height);
+  }
   await search.click();
   await expect(search).toBeFocused();
   await search.press("Escape");
@@ -80,14 +86,14 @@ test("genre cover scrolls beneath interactive search and clears across cached na
     await page.getByRole("button", { name: "Shrink panel", exact: true }).click();
     await expect(panel).toHaveAttribute("data-expanded", "false");
   }
-  await selectGenre(search, page, "Imageless Rock");
+  await selectGenre(search, page, "Imageless Rock", isMobile);
   await expect(page).toHaveURL(new RegExp(rock));
   await expect(cover).toHaveCount(0);
   await expect(credit).toHaveCount(0);
   await expect(panel.getByText(/Imageless Rock summary/)).toBeVisible();
-  await selectGenre(search, page, "Picture Pop");
+  await selectGenre(search, page, "Picture Pop", isMobile);
   await loadedCover(page, "Picture Pop");
-  await selectGenre(search, page, "Imageless Rock");
+  await selectGenre(search, page, "Imageless Rock", isMobile);
   await expect(cover).toHaveCount(0);
   await expect(credit).toHaveCount(0);
 });
@@ -96,7 +102,7 @@ test("artist uses the shared cover and keeps its photo credit reachable", async 
   await page.goto(`/?artist=${artistUuid}`);
   const cover = await loadedCover(page, "Cover Artist");
   const search = page.getByRole("combobox", { name: /Search/ });
-  await expect(search).toHaveValue("Cover Artist");
+  await expect(search).toHaveValue(isMobile ? "" : "Cover Artist");
   if (isMobile) {
     const resize = page.getByRole("button", { name: "Resize panel", exact: true });
     await resize.click();
@@ -104,8 +110,12 @@ test("artist uses the shared cover and keeps its photo credit reachable", async 
   }
   const box = await cover.boundingBox();
   const searchBox = await search.boundingBox();
-  expect(searchBox!.y).toBeGreaterThanOrEqual(box!.y);
-  expect(searchBox!.y + searchBox!.height).toBeLessThan(box!.y + box!.height);
+  if (isMobile) {
+    expect(searchBox!.y + searchBox!.height).toBeLessThanOrEqual(box!.y);
+  } else {
+    expect(searchBox!.y).toBeGreaterThanOrEqual(box!.y);
+    expect(searchBox!.y + searchBox!.height).toBeLessThan(box!.y + box!.height);
+  }
   const credit = page.getByRole("link", { name: "Fixture photographer" });
   await credit.scrollIntoViewIfNeeded();
   await expect(credit).toBeVisible();

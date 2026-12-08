@@ -5,7 +5,7 @@ import { useIsMutating } from "@tanstack/react-query";
 import { z } from "zod";
 import { Plus } from "lucide-react";
 import { Maximize2, Minimize2 } from "lucide-react";
-import { IconTextButton, IconButton, Button, SegmentedControl, useObscuredInset } from "@behindthemusictree/ui";
+import { IconTextButton, IconButton, Button, SegmentedControl, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
 
 import {
   GenreTreeWheelSkeleton,
@@ -649,6 +649,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     );
   };
 
+  // Below md, DetailPanel's header carries the title and Close, so the search field stays empty.
+  const titleInSearch = !useSheetViewport();
   const actions = (
     <>
       {!isLoading && !isError && (
@@ -663,10 +665,10 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
           genrePlaylists={visibleGenrePlaylists}
           onSelect={handleGenreSearchSelect}
           onSelectGenre={(uuid) => { reopenPanel(); if (songUuid) changeSong(null); selectGenre(uuid); }}
-          selectedName={activePanel?.searchName ?? null}
-          onClear={activePanel?.onClose}
-          showClear={activePanel !== null}
-          clearLabel="Close panel"
+          selectedName={titleInSearch ? activePanel?.searchName ?? null : null}
+          onClear={titleInSearch ? activePanel?.onClose : undefined}
+          showClear={titleInSearch ? activePanel !== null : undefined}
+          clearLabel={titleInSearch ? "Close panel" : undefined}
           onPrevious={handlePrevious}
           onQueryChange={onSearchQueryChange}
           onFocus={onSearchFocus}

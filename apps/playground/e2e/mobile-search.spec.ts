@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   CriteriaOverviewSchema,
   ReferenceGenreDetailedSchema,
@@ -31,36 +31,45 @@ const overview = {
 };
 CriteriaOverviewSchema.parse(overview);
 
+async function openJazz(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 844 });
+  const unexpectedRequests: string[] = [];
+  await page.route("**/api/grow-prototype-proxy/**", async (route) => {
+    const path = new URL(route.request().url()).pathname
+      .replace("/api/grow-prototype-proxy", "").replace(/\/$/, "");
+    const responses: Record<string, unknown> = {
+      "/genre-playlists/tree": tree,
+      [`/genres/${genre.uuid}`]: detail,
+      [`/genres/${genre.uuid}/overview`]: overview,
+      [`/genres/${genre.uuid}/history`]: [],
+      "/playback/context": { country: "FR" },
+      "/library/songs": {
+        overallTotal: 0, next: null, previous: null, results: [],
+        page: 1, pageSize: 20, totalPages: 0,
+      },
+    };
+    if (!(path in responses)) {
+      unexpectedRequests.push(path);
+      await route.abort();
+      return;
+    }
+    await route.fulfill({ json: responses[path] });
+  });
+  await page.goto(`/?genre=${genre.uuid}`);
+  return unexpectedRequests;
+}
+
 for (const width of [390, 639, 640, 767]) {
   test(`search and account keep the sheet handle clickable at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
-    const unexpectedRequests: string[] = [];
-    await page.route("**/api/grow-prototype-proxy/**", async (route) => {
-      const path = new URL(route.request().url()).pathname
-        .replace("/api/grow-prototype-proxy", "").replace(/\/$/, "");
-      const responses: Record<string, unknown> = {
-        "/genre-playlists/tree": tree,
-        [`/genres/${genre.uuid}`]: detail,
-        [`/genres/${genre.uuid}/overview`]: overview,
-        [`/genres/${genre.uuid}/history`]: [],
-        "/playback/context": { country: "FR" },
-        "/library/songs": {
-          overallTotal: 0, next: null, previous: null, results: [],
-          page: 1, pageSize: 20, totalPages: 0,
-        },
-      };
-      if (!(path in responses)) {
-        unexpectedRequests.push(path);
-        await route.abort();
-        return;
-      }
-      await route.fulfill({ json: responses[path] });
-    });
-    await page.goto(`/?genre=${genre.uuid}`);
+    const unexpectedRequests = await openJazz(page, width);
     const search = page.getByRole("combobox");
     const account = page.getByRole("button", { name: "Account", exact: true });
     const handle = page.getByRole("button", { name: "Resize panel", exact: true });
+    // Below md the name moves to the panel header, so the search stays empty and the header offers Close.
+    await expect(page.getByRole("heading", { name: "Jazz", exact: true })).toBeVisible();
     await expect(search).toBeVisible();
+    await expect(search).toHaveValue("");
+    await expect(page.getByRole("button", { name: "Close", exact: true })).toBeVisible();
     await expect(account).toBeVisible();
     await expect(handle).toHaveAttribute("aria-expanded", "false");
     await handle.click();
@@ -75,3 +84,10 @@ for (const width of [390, 639, 640, 767]) {
     expect(unexpectedRequests).toEqual([]);
   });
 }
+
+test("the selected genre's name stays in the search field from md up", async ({ page }) => {
+  const unexpectedRequests = await openJazz(page, 768);
+  await expect(page.getByRole("combobox")).toHaveValue("Jazz");
+  await expect(page.getByRole("button", { name: "Close panel", exact: true })).toBeVisible();
+  expect(unexpectedRequests).toEqual([]);
+});
