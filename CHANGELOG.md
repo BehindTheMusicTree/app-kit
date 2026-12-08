@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [44.1.1](https://github.com/BehindTheMusicTree/app-kit/compare/v44.1.0...v44.1.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump genre-tree-view to 10.2.1 ([7687e6c](https://github.com/BehindTheMusicTree/app-kit/commit/7687e6cac50aeda51c1235ab685e6b3bbcc7e561))
+
 ## [44.1.0](https://github.com/BehindTheMusicTree/app-kit/compare/v44.0.4...v44.1.0) (2026-12-05)
 
 
