@@ -53,7 +53,7 @@ const SHELL_SHADOW = "shadow-[0_1px_2px_rgba(0,0,0,0.5),0_2px_6px_2px_rgba(0,0,0
 // stay the same elements so the YouTube iframe is never detached.
 const VIDEO_WRAP: Record<MobilePresentation, string> = {
   panel: "relative w-full shrink-0",
-  expanded: "relative w-full shrink-0 flex-1 min-h-0",
+  expanded: "relative w-full shrink-0 flex-1 min-h-0 overflow-hidden",
   compact: "relative h-[200px] w-[200px] shrink-0 overflow-hidden rounded-[var(--radius-panel,1rem)] bg-black",
   // Collapsed rather than hidden: display:none can stop the YouTube iframe from playing.
   mini: "pointer-events-none absolute size-px overflow-hidden opacity-0",
@@ -226,6 +226,17 @@ export default function PlayerPanel({
     </button>
   );
 
+  // A failed load cannot be played; the mini bar offers a retry instead.
+  const miniRetry = (
+    <button
+      type="button"
+      onClick={() => { void retryPlayback(); }}
+      className="shrink-0 text-xs font-semibold underline"
+    >
+      Retry
+    </button>
+  );
+
   const compactInfo = (
     <button type="button" aria-label="Expand player" onClick={onExpand} className="min-w-0 flex-1 text-left">
       <div className="truncate text-sm font-semibold">{title}</div>
@@ -277,7 +288,7 @@ export default function PlayerPanel({
             />
           )}
           {isExpanded && <PlayerControls className="border-t border-zinc-800" />}
-          {isMini && miniPlay}
+          {isMini && (playerTrackObject?.loadError ? miniRetry : miniPlay)}
           {isMini && <MiniProgressBar />}
         </div>
         {isCompact && <PlayerControls variant="compact" />}

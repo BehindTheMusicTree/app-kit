@@ -240,6 +240,19 @@ describe("PlayerPanel", () => {
       expect(handlePlayPauseAction).toHaveBeenCalledTimes(2);
     });
 
+    it("offers retry instead of play when the track failed to load", () => {
+      const retryPlayback = vi.fn();
+      setupPanel(false, {
+        playerTrackObject: { track: { title: "Song A" }, isReady: false, loadError: "Boom" },
+        retryPlayback,
+      });
+      render(<PlayerPanel presentation="mini" onExpand={onExpand} />);
+
+      expect(screen.queryByRole("button", { name: "Play" })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(retryPlayback).toHaveBeenCalledTimes(1);
+    });
+
     it("disables play button when track is not ready", () => {
       setupPanel(false, { playerTrackObject: { track: { title: "Song A" }, isReady: false, loadError: undefined } });
       render(<PlayerPanel presentation="mini" onExpand={onExpand} />);
@@ -247,7 +260,7 @@ describe("PlayerPanel", () => {
       expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
     });
 
-    it("shows loading state with progress bar during LOADING", () => {
+    it("disables play while LOADING", () => {
       setupPanel(false, { playState: "LOADING" });
       render(<PlayerPanel presentation="mini" onExpand={onExpand} />);
 
