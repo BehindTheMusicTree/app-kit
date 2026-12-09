@@ -72,7 +72,7 @@ describe("useGenreTreeViewState", () => {
     expect(result.current.genrePlaylists).toEqual([]);
   });
 
-  it("exposes a failed tree load with refetch, and keeps pop-core for when the retry succeeds", () => {
+  it("exposes a failed tree load with refetch, and recovers when the retry succeeds", () => {
     mockData(undefined, false, true);
     const { result, rerender } = renderHook(() => useGenreTreeViewState(options));
 
@@ -84,54 +84,26 @@ describe("useGenreTreeViewState", () => {
     mockData([pop, rock]);
     rerender();
     expect(result.current.isError).toBe(false);
-    expect(result.current.viewMode).toBe("pop-core");
   });
 
-  it("indexes and groups playlists", () => {
+  it("indexes playlists", () => {
     const { result } = renderHook(() => useGenreTreeViewState(options));
 
     expect(result.current.genrePlaylistByNodeId.get("rock")).toBe(rock);
-    expect(result.current.groupedGenrePlaylistsByRoot.pop).toEqual([pop, rock]);
     expect(result.current.canShowPopCore).toBe(true);
   });
 
-  it("defaults to pop-core and hides unaccepted roots and criteria-less playlists", () => {
+  it("hides unaccepted roots and criteria-less playlists", () => {
     const { result } = renderHook(() => useGenreTreeViewState(options));
 
-    expect(result.current.viewMode).toBe("pop-core");
     expect(result.current.visibleGenrePlaylists).toEqual([pop, rock]);
   });
 
-  it("keeps criteria-less playlists in outline and everything in stacked", () => {
-    const { result } = renderHook(() => useGenreTreeViewState(options));
-
-    act(() => result.current.setViewMode("outline"));
-    expect(result.current.visibleGenrePlaylists).toEqual([pop, rock, genreless]);
-
-    act(() => result.current.setViewMode("stacked"));
-    expect(result.current.visibleGenrePlaylists).toHaveLength(5);
-  });
-
-  it("falls back to wheel when there is no Mainstream Pop root", () => {
+  it("reports that pop-core cannot be shown without a Mainstream Pop root", () => {
     mockData([rock]);
     const { result } = renderHook(() => useGenreTreeViewState(options));
 
     expect(result.current.canShowPopCore).toBe(false);
-    expect(result.current.viewMode).toBe("wheel");
-  });
-
-  it("does not fall back to wheel while loading", () => {
-    mockData([], true);
-    const { result } = renderHook(() => useGenreTreeViewState({ ...options, viewMode: "stacked" }));
-
-    expect(result.current.viewMode).toBe("stacked");
-  });
-
-  it("honours a controlled view mode", () => {
-    const { result } = renderHook(() => useGenreTreeViewState({ ...options, viewMode: "wheel" }));
-
-    expect(result.current.viewMode).toBe("wheel");
-    expect(result.current.isViewModeControlled).toBe(true);
   });
 
   it("manages an internal selection and reports changes", () => {

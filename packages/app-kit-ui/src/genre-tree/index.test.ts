@@ -6,7 +6,6 @@ describe("genre-tree barrel", () => {
   it("re-exports the styled tree components and skeletons", () => {
     expect(genreTree.GenreTreeView).toBeTypeOf("function");
     expect(genreTree.GenreTreeSkeleton).toBeTypeOf("function");
-    expect(genreTree.GenrePlaylistTreePerRoot).toBeTypeOf("function");
     expect(genreTree.GenreSearch).toBeTypeOf("function");
   });
 

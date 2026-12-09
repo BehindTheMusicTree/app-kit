@@ -91,14 +91,12 @@ paging lazily through `loadMore` like the genre-playlist origin.
 Adding a module: export it from the module's own barrel **and** `src/index.ts`, then add a
 matching entry to `tsup.config.ts` and the `exports` map in `packages/app-kit/package.json`.
 
-`app-kit-ui`'s Wheel and Pop/Core rendering (`GenreTreeWheelRadial`, `GenreTreeWheelRadialPopCore`)
-is built on `@behindthemusictree/genre-tree-view`, a separately published, presentational D3 tree
+`app-kit-ui`'s Pop/Core rendering (`GenreTreeWheelRadialPopCore`) is built on `@behindthemusictree/genre-tree-view`, a separately published, presentational D3 tree
 component maintained in its own repo. Its version is pinned once in the `pnpm-workspace.yaml`
 catalog and consumed by `app-kit-ui` as `catalog:` — bump it there (not per-package) to pick up releases.
-`GenreTreeView` forwards runtime viewport restoration to graphical renderers; in stacked mode only
-the root containing the resolved selected genre receives it. Hosts provide a fresh revision for each
-navigation and update focus, selection, and restoration together. Restoration is silent and user
-interaction supersedes a pending request; outline ignores it.
+`GenreTreeView` forwards runtime viewport restoration to the Pop/Core renderer. Hosts provide a fresh
+revision for each navigation and update focus, selection, and restoration together. Restoration is
+silent and user interaction supersedes a pending request.
 
 `createNameIndex` prepares folded names and trigrams once per immutable collection.
 `rankNameIndex` preserves `rankByName` ordering and supports a bounded result count.

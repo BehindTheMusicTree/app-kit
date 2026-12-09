@@ -9,8 +9,6 @@ export type { GenreInfoPanelBodyProps, PlayableGenrePlaylist } from "./GenreInfo
 export { useGenrePlaylistPlayback } from "./playlist-tree/useGenrePlaylistPlayback";
 export type { GenrePlaylistPlayback, UseGenrePlaylistPlaybackOptions } from "./playlist-tree/useGenrePlaylistPlayback";
 export type { GenrePlaylistTracksSlots } from "./GenrePlaylistTracks";
-export { default as GenrePlaylistTreePerRoot } from "./playlist-tree/TreePerRoot";
-export type { GenrePlaylistTreePerRootProps } from "./playlist-tree/TreePerRoot";
 export { default as GenreSearch } from "./GenreSearch";
 export type { GenreSearchProps, GenreSearchExtraGroup } from "./GenreSearch";
 export * from "./search";
@@ -18,7 +16,6 @@ export {
   GenreTreeSkeleton,
   GenreTreeWheelSkeleton,
   GenreTreeViewSkeleton,
-  GenreTreeOutlineSkeleton,
 } from "@behindthemusictree/genre-tree-view";
 export type { GenreTreeAction, GenreTreeViewport, GenreTreeViewSkeletonProps } from "@behindthemusictree/genre-tree-view";
 export { default as TrackListSidebar } from "./track-list-sidebar/TrackListSidebar";
