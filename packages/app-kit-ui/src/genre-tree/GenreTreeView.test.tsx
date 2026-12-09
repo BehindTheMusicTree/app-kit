@@ -1,9 +1,10 @@
 import { useEffect, type ReactNode } from "react";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } from "vitest";
 import { screen, fireEvent, act, cleanup, waitFor, within } from "@testing-library/react";
 import { render } from "../test-utils";
 import { z } from "zod";
 import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
+import { SHEET_VIEWPORT_QUERY } from "@behindthemusictree/ui";
 import ChangeParentPopup from "./ChangeParentPopup";
 
 const nodeStyleResolver = () => ({ fill: "#336699", textColor: "#ffffff" });
@@ -1645,7 +1646,7 @@ describe("GenreTreeView", () => {
       fireEvent.mouseDown(screen.getByRole("option", { name: "Jazz" }));
 
       expect(input).toHaveValue("Jazz");
-      expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Close" })).toHaveClass("md:hidden");
 
       fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
 
@@ -1953,6 +1954,48 @@ describe("GenreTreeView", () => {
       expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].selectedNodeId).toBe("gp1");
     });
   });
+  describe("below md", () => {
+    let matchMediaSpy: MockInstance<typeof window.matchMedia>;
+
+    beforeEach(() => {
+      matchMediaSpy = vi.spyOn(window, "matchMedia").mockImplementation(
+        (query: string) =>
+          ({ matches: query === SHEET_VIEWPORT_QUERY, media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList,
+      );
+      useListFullGenrePlaylistsMock.mockReturnValue({
+        data: [makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } })],
+        isPending: false,
+      });
+    });
+
+    afterEach(() => {
+      matchMediaSpy.mockRestore();
+    });
+
+    function selectJazz() {
+      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
+      fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "Ja" } });
+      fireEvent.mouseDown(screen.getByRole("option", { name: "Jazz" }));
+    }
+
+    it("leaves the search field empty and offers no search Close button for the selected genre", () => {
+      renderView();
+      selectJazz();
+
+      expect(screen.getByRole("combobox", { name: "Search" })).toHaveValue("");
+      expect(screen.queryByRole("button", { name: "Close panel" })).not.toBeInTheDocument();
+    });
+
+    it("closes the selected genre from the panel's own Close button", () => {
+      renderView();
+      selectJazz();
+
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+      expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].selectedNodeId).toBeNull();
+    });
+  });
+
   describe("artist search", () => {
     const artist = {
       uuid: "ar1",
@@ -2260,7 +2303,7 @@ describe("GenreTreeView", () => {
       render(<GenreTreeView {...baseProps()} artistUuid={suggestion.uuid} onArtistUuidChange={onArtistUuidChange} />);
 
       expect(screen.getByRole("complementary", { name: "Band" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Close" })).toHaveClass("md:hidden");
       expect(screen.getByRole("combobox", { name: "Search" })).toHaveValue("Band");
 
       fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
@@ -2271,7 +2314,7 @@ describe("GenreTreeView", () => {
       const overlayPanel = { title: "About", content: "x", onClose: vi.fn() };
       render(<GenreTreeView {...baseProps()} overlayPanel={overlayPanel} artistUuid={suggestion.uuid} />);
 
-      expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Close" })).toHaveClass("md:hidden");
       expect(screen.getByRole("combobox", { name: "Search" })).toHaveValue("About");
 
       fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
