@@ -1,0 +1,19 @@
+{
+  "skip_files": [
+    "README.md",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "COVERAGE_PLAN.md",
+    "architecture.md",
+    "docs/youtube-regional-availability.md",
+    "packages/app-kit-ui/README.md",
+    ".agents/skills/launch/SKILL.md",
+    ".github/skills/code-review/SKILL.md"
+  ],
+  "skip_prefixes": [],
+  "skip_suffixes": [],
+  "build_inputs": [".github/pr-route.json"]
+}
