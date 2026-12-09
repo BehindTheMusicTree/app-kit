@@ -121,14 +121,14 @@ describe("GenrePlaylistTracks", () => {
 
     expect(await screen.findByRole("button", { name: "Play Song a1" })).toBeInTheDocument();
     expect(screen.getByText("Tracks (250)")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith("library/songs/", true, false, {}, { genre: makeGenreUuid("g1"), pageSize: 100, withTotal: false });
+    expect(fetchMock).toHaveBeenCalledWith("library/songs/", true, false, {}, { genre: makeGenreUuid("g1"), pageSize: 100, withTotal: false, playableFirst: true });
 
     await act(async () => {
       observerCallback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
     });
     fireEvent.click(await screen.findByRole("button", { name: "Play Song b0" }));
 
-    expect(fetchMock).toHaveBeenLastCalledWith("library/songs/", true, false, {}, { genre: makeGenreUuid("g1"), pageSize: 100, withTotal: false, cursor: "CUR2" });
+    expect(fetchMock).toHaveBeenLastCalledWith("library/songs/", true, false, {}, { genre: makeGenreUuid("g1"), pageSize: 100, withTotal: false, playableFirst: true, cursor: "CUR2" });
     expect(fetchGenrePlaylistTracksPage).not.toHaveBeenCalled();
     expect(playNewTrackListFromGenreCatalogue).toHaveBeenCalledWith({ uuid: makeGenreUuid("g1"), name: "Jazz" }, "reference", { startSongUuid: "b0" });
     expect(playNewTrackListFromGenrePlaylist).not.toHaveBeenCalled();
@@ -195,7 +195,7 @@ describe("GenrePlaylistTracks", () => {
       true,
       false,
       {},
-      { genre: makeGenreUuid("g1"), artist: "a1", coverage: "genre_and_subgenres", subgenres: "regional", pageSize: 100, withTotal: false },
+      { genre: makeGenreUuid("g1"), artist: "a1", coverage: "genre_and_subgenres", subgenres: "regional", pageSize: 100, withTotal: false, playableFirst: true },
     );
     expect(playNewTrackListFromArtist).toHaveBeenCalledWith(artist, "reference", {
       startSongUuid: "x0", ordering: "title", genreUuid: makeGenreUuid("g1"), selection,
