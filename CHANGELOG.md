@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [45.1.0](https://github.com/BehindTheMusicTree/app-kit/compare/v45.0.0...v45.1.0) (2026-12-09)
+
+
+### Features
+
+* **genre-tree:** list playable songs first with playableFirst ([#641](https://github.com/BehindTheMusicTree/app-kit/issues/641)) ([c5e61dc](https://github.com/BehindTheMusicTree/app-kit/commit/c5e61dccf07974b132445ed6aa0c78c0cc1b2e1d))
+
 ## [45.0.0](https://github.com/BehindTheMusicTree/app-kit/compare/v44.3.0...v45.0.0) (2026-12-09)
 
 
