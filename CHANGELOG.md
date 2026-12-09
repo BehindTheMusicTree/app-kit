@@ -3,6 +3,17 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [46.0.0](https://github.com/BehindTheMusicTree/app-kit/compare/v45.1.0...v46.0.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove the stacked, wheel and outline genre tree views ([#646](https://github.com/BehindTheMusicTree/app-kit/issues/646))
+
+### Features
+
+* remove the stacked, wheel and outline genre tree views ([#646](https://github.com/BehindTheMusicTree/app-kit/issues/646)) ([517f199](https://github.com/BehindTheMusicTree/app-kit/commit/517f199e988996660de0ee9b256cc39829c932c4))
+
 ## [45.1.0](https://github.com/BehindTheMusicTree/app-kit/compare/v45.0.0...v45.1.0) (2026-12-09)
 
 
