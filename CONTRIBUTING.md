@@ -89,8 +89,8 @@ pnpm --filter app-kit-playground test:e2e
 ```
 
 All checks must pass before opening a PR; CI runs them with Chromium installed.
-A PR that only changes the documents listed in `.github/pr-route.json` skips the build, test and E2E jobs;
-`Tests success` still gates it.
+A PR that only changes the documents listed in `.github/pr-route.json` skips the `build` job (install,
+lint, tests and E2E) and the `coverage` job; `Tests success` still gates it.
 Browser tests exercise the real playground at desktop and 390px mobile widths. API and image
 requests use deterministic fixtures, so they need neither staging access nor an API key.
 Each run starts its own Vite server on an allocated port and never reuses an existing server.
