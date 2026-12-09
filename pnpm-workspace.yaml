@@ -5,7 +5,7 @@ packages:
 catalog:
   "@behindthemusictree/brand": ^12.13.0
   "@behindthemusictree/genre-tree-view": "10.2.1"
-  "@behindthemusictree/ui": ^0.28.2
+  "@behindthemusictree/ui": ^0.28.3
 
 allowBuilds:
   esbuild: true
