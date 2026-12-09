@@ -13,8 +13,6 @@ const {
   useListFullGenrePlaylistsMock,
   useFetchGenreOverviewMock,
   prefetchGenreOverviewMock,
-  treePerRootPropsMock,
-  treeWheelPropsMock,
   treeWheelRadialPopCorePropsMock,
   setIsPlayingMock,
   trackListState,
@@ -32,8 +30,6 @@ const {
   useListFullGenrePlaylistsMock: vi.fn(),
   useFetchGenreOverviewMock: vi.fn(),
   prefetchGenreOverviewMock: vi.fn(),
-  treePerRootPropsMock: vi.fn(),
-  treeWheelPropsMock: vi.fn(),
   treeWheelRadialPopCorePropsMock: vi.fn(),
   setIsPlayingMock: vi.fn(),
   trackListState: { value: null as unknown },
@@ -124,24 +120,6 @@ vi.mock("./GenrePlaylistTracks", () => ({
   ),
 }));
 
-vi.mock("./playlist-tree/TreePerRoot", () => ({
-  default: (props: { onNodeStyleResolverChange?: (resolver: typeof nodeStyleResolver) => void }) => {
-    treePerRootPropsMock(props);
-    // The real tree publishes how it draws each node; the host's panel waits for it.
-    useEffect(() => props.onNodeStyleResolverChange?.(nodeStyleResolver), [props.onNodeStyleResolverChange]);
-    return <div data-testid="tree-per-root" />;
-  },
-}));
-
-vi.mock("./playlist-tree/TreeWheel", () => ({
-  default: (props: { onNodeStyleResolverChange?: (resolver: typeof nodeStyleResolver) => void }) => {
-    treeWheelPropsMock(props);
-    // The real tree publishes how it draws each node; the host's panel waits for it.
-    useEffect(() => props.onNodeStyleResolverChange?.(nodeStyleResolver), [props.onNodeStyleResolverChange]);
-    return <div data-testid="tree-wheel" />;
-  },
-}));
-
 vi.mock("./playlist-tree/TreeWheelRadialPopCore", () => ({
   default: (props: { onNodeStyleResolverChange?: (resolver: typeof nodeStyleResolver) => void }) => {
     treeWheelRadialPopCorePropsMock(props);
@@ -157,7 +135,7 @@ vi.mock("@behindthemusictree/genre-tree-view", async (importOriginal) => ({
   // Mirrors the real GenreTreeViewSkeleton's viewMode -> shape delegation, since mocking the
   // barrel doesn't affect genre-tree-view's own internal GenreTreeViewSkeleton -> GenreTreeWheelSkeleton import.
   GenreTreeViewSkeleton: ({ viewMode }: { viewMode: string }) =>
-    viewMode === "wheel" || viewMode === "pop-core" ? (
+    viewMode === "pop-core" ? (
       <div className="tree-container flex-1 min-h-0 w-full relative">
         <div data-testid="genre-tree-wheel-skeleton" />
       </div>
@@ -209,6 +187,9 @@ function makePlaylist(overrides: Record<string, unknown> = {}) {
   };
 }
 
+// The tree renders only with a "Mainstream Pop" root (see GenreTreeView's no-root alert).
+const popRoot = makePlaylist({ uuid: "gp0", name: "Mainstream Pop", root: { uuid: "gp0" }, parent: null });
+
 function renderView(overrides: Partial<Omit<GenreTreeViewProps, keyof GenreFocusProps | keyof ArtistSearchProps>> & GenreFocusProps = {}) {
   const props: GenreTreeViewProps = {
     scope: "me",
@@ -226,7 +207,7 @@ describe("GenreTreeView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useListFullGenrePlaylistsMock.mockReturnValue({
-      data: [],
+      data: [popRoot, ],
       isPending: false,
     });
     useFetchGenreOverviewMock.mockReturnValue({ data: undefined, isPending: false });
@@ -246,9 +227,6 @@ describe("GenreTreeView", () => {
 
     const skeleton = screen.getByTestId("genre-tree-wheel-skeleton");
     expect(skeleton).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Stacked" }),
-    ).not.toBeInTheDocument();
     // Loading state must occupy the same box as the loaded wheel/pop-core view
     // (see GenrePlaylistTreeWheel's "tree-container" wrapper below), not a smaller,
     // intrinsically-sized one — otherwise the skeleton doesn't match the real view's box.
@@ -322,13 +300,9 @@ describe("GenreTreeView", () => {
       return children([]);
     }
     renderView({ SearchGroups: Groups });
-    treePerRootPropsMock.mockClear();
-    treeWheelPropsMock.mockClear();
     treeWheelRadialPopCorePropsMock.mockClear();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "bossa" } });
     await waitFor(() => expect(queries).toContain("bossa"));
-    expect(treePerRootPropsMock).not.toHaveBeenCalled();
-    expect(treeWheelPropsMock).not.toHaveBeenCalled();
     expect(treeWheelRadialPopCorePropsMock).not.toHaveBeenCalled();
   });
 
@@ -341,111 +315,39 @@ describe("GenreTreeView", () => {
     expect(handleGenreCreationAction).toHaveBeenCalledWith(null);
   });
 
-  it("renders stacked view when selected, grouping playlists by root", () => {
-    useListFullGenrePlaylistsMock.mockReturnValue({
-      data: [
-        makePlaylist({ uuid: "gp1", root: { uuid: "root1" } }),
-        makePlaylist({ uuid: "gp2", root: { uuid: "root2" } }),
-      ],
-      isPending: false,
-    });
-    renderView();
 
-    fireEvent.click(screen.getByRole("button", { name: "Stacked" }));
 
-    expect(screen.getByRole("button", { name: "Stacked" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Wheel" })).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getAllByTestId("tree-per-root")).toHaveLength(2);
-    expect(screen.queryByTestId("tree-wheel")).not.toBeInTheDocument();
-  });
-
-  it("passes selectedNodeId only to the stacked tree whose root holds the selection", () => {
-    useListFullGenrePlaylistsMock.mockReturnValue({
-      data: [
-        makePlaylist({ uuid: "gp1", root: { uuid: "root1" } }),
-        makePlaylist({ uuid: "gp2", name: "Rock", root: { uuid: "root2" } }),
-      ],
-      isPending: false,
-    });
-    renderView();
-    fireEvent.click(screen.getByRole("button", { name: "Stacked" }));
-
-    act(() => {
-      treePerRootPropsMock.mock.calls[0][0].onSelectedNodeChange({ id: "gp2" });
-    });
-
-    const lastTwo = treePerRootPropsMock.mock.calls.slice(-2).map(([p]) => p.selectedNodeId);
-    expect(lastTwo).toEqual([null, "gp2"]);
-  });
-
-  it("passes defaultViewport and onViewportChange only to the stacked tree whose root holds the selection", () => {
-    useListFullGenrePlaylistsMock.mockReturnValue({
-      data: [
-        makePlaylist({ uuid: "gp1", root: { uuid: "root1" } }),
-        makePlaylist({ uuid: "gp2", name: "Rock", root: { uuid: "root2" } }),
-      ],
-      isPending: false,
-    });
-    const defaultViewport = { x: 10, y: 20, zoom: 1.5 };
-    const onViewportChange = vi.fn();
-    renderView({ selectedGenreUuid: makeGenreUuid("c2"), defaultViewport, onViewportChange });
-    fireEvent.click(screen.getByRole("button", { name: "Stacked" }));
-
-    const [first, second] = treePerRootPropsMock.mock.calls.slice(-2).map(([p]) => p);
-    expect(first.defaultViewport).toBeUndefined();
-    expect(first.onViewportChange).toBeUndefined();
-    expect(second.defaultViewport).toBe(defaultViewport);
-    expect(second.onViewportChange).toBe(onViewportChange);
-  });
 
   it("shows the not-found panel for a selected uuid that names no genre", () => {
-    useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist({ uuid: "gp1" })], isPending: false });
+    useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, makePlaylist({ uuid: "gp1" })], isPending: false });
     renderView({ selectedGenreUuid: "not-a-genre" });
 
     expect(screen.getByText("Genre not found")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it.each(["wheel", "pop-core"] as const)("forwards navigation updates in %s", (viewMode) => {
+  it("forwards navigation updates to the pop-core tree", () => {
     useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist({ uuid: "gp1", name: "Mainstream Pop", root: { uuid: "gp1" } })], isPending: false });
     const viewportRestore = { viewport: { x: 10, y: 20, zoom: 2 }, revision: "first" };
     const onFocusGenreChange = vi.fn();
-    const base = { scope: "me" as const, handleGenreCreationAction: vi.fn(), handleGenreRenameAction: vi.fn(), getBackendBaseUrl, artistSearch: false as const, viewMode, onFocusGenreChange };
+    const base = { scope: "me" as const, handleGenreCreationAction: vi.fn(), handleGenreRenameAction: vi.fn(), getBackendBaseUrl, artistSearch: false as const, onFocusGenreChange };
     const view = render(<GenreTreeView {...base} focusGenreUuid={null} selectedGenreUuid={null} viewportRestore={viewportRestore} />);
-    const calls = viewMode === "wheel" ? treeWheelPropsMock : treeWheelRadialPopCorePropsMock;
+    const calls = treeWheelRadialPopCorePropsMock;
     expect(calls.mock.calls.at(-1)?.[0].viewportRestore).toBe(viewportRestore);
     const next = { viewport: { x: 3, y: 4, zoom: 1 }, revision: "second" };
     view.rerender(<GenreTreeView {...base} focusGenreUuid="gp1" selectedGenreUuid={makeGenreUuid("c1")} viewportRestore={next} />);
     const props = calls.mock.calls.at(-1)?.[0];
     expect(props.viewportRestore).toBe(next);
     expect(props.selectedNodeId).toBe("gp1");
-    if (viewMode === "pop-core") expect(props.focusGenreUuid).toBe("gp1");
+    expect(props.focusGenreUuid).toBe("gp1");
   });
 
-  it("keeps a stacked request pending until its selected root resolves", () => {
-    const viewportRestore = { viewport: { x: 1, y: 2, zoom: 1 }, revision: 7 };
-    const props = { scope: "me" as const, handleGenreCreationAction: vi.fn(), handleGenreRenameAction: vi.fn(), getBackendBaseUrl, artistSearch: false as const, viewMode: "stacked" as const, selectedGenreUuid: makeGenreUuid("c2"), viewportRestore };
-    useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist({ uuid: "gp1", root: { uuid: "root1" } })], isPending: false });
-    const view = render(<GenreTreeView {...props} />);
-    expect(treePerRootPropsMock.mock.calls.at(-1)?.[0].viewportRestore).toBeUndefined();
-    useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist({ uuid: "gp1", root: { uuid: "root1" } }), makePlaylist({ uuid: "gp2", root: { uuid: "root2" } })], isPending: false });
-    view.rerender(<GenreTreeView {...props} />);
-    const [first, second] = treePerRootPropsMock.mock.calls.slice(-2).map(([p]) => p);
-    expect(first.viewportRestore).toBeUndefined();
-    expect(second.viewportRestore).toBe(viewportRestore);
-    view.rerender(<GenreTreeView {...props} selectedGenreUuid={makeGenreUuid("c1")} />);
-    expect(treePerRootPropsMock.mock.calls.slice(-2).every(([p]) => p.viewportRestore === undefined)).toBe(true);
-    const next = { ...viewportRestore, revision: 8 };
-    view.rerender(<GenreTreeView {...props} selectedGenreUuid={makeGenreUuid("c1")} viewportRestore={next} />);
-    expect(treePerRootPropsMock.mock.calls.at(-2)?.[0].viewportRestore).toBe(next);
-
-  });
 
   describe("floating host control", () => {
-    it.each(["wheel", "pop-core"] as const)("renders before the size selector in %s view", (viewMode) => {
+    it("renders before the size selector", () => {
       useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist({ uuid: "gp1", name: "Mainstream Pop", root: { uuid: "gp1" }, parent: null })], isPending: false });
-      renderView({ viewMode, floatingControlsLeading: <button type="button">Switch view</button> });
-      const calls = viewMode === "wheel" ? treeWheelPropsMock : treeWheelRadialPopCorePropsMock;
+      renderView({ floatingControlsLeading: <button type="button">Switch view</button> });
+      const calls = treeWheelRadialPopCorePropsMock;
       render(<>{calls.mock.calls.at(-1)?.[0].floatingControlsLeading}</>);
       const control = screen.getByRole("button", { name: "Switch view" });
       const songs = screen.getByRole("button", { name: "Size by songs" });
@@ -453,69 +355,64 @@ describe("GenreTreeView", () => {
     });
 
     it("keeps the host control when view counts are unavailable", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist({ viewsCount: undefined })], isPending: false });
-      renderView({ viewMode: "wheel", floatingControlsLeading: <button type="button">Switch view</button> });
-      render(<>{treeWheelPropsMock.mock.calls.at(-1)?.[0].floatingControlsLeading}</>);
+      useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, makePlaylist({ viewsCount: undefined })], isPending: false });
+      renderView({ floatingControlsLeading: <button type="button">Switch view</button> });
+      render(<>{treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].floatingControlsLeading}</>);
       expect(screen.getByRole("button", { name: "Switch view" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Size by songs" })).not.toBeInTheDocument();
     });
 
-    it("renders the host control in outline view", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist({ uuid: "gp1", name: "Mainstream Pop", root: { uuid: "gp1" }, parent: null })], isPending: false });
-      renderView({ viewMode: "outline", floatingControlsLeading: <button type="button">Switch view</button> });
-      expect(screen.getByRole("button", { name: "Switch view" })).toBeInTheDocument();
-    });
   });
 
   describe("size metric toggle", () => {
-    const renderLeading = () => render(<>{treeWheelPropsMock.mock.calls.at(-1)?.[0].floatingControlsLeading}</>);
+    const renderLeading = () => render(<>{treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].floatingControlsLeading}</>);
 
     it("starts on songs and switches the wheel to views when toggled", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist()], isPending: false });
-      renderView({ viewMode: "wheel" });
-      expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].sizeMetric).toBe("songs");
+      useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, makePlaylist()], isPending: false });
+      renderView({});
+      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].sizeMetric).toBe("songs");
 
       renderLeading();
       fireEvent.click(screen.getByRole("button", { name: "Size by views" }));
 
-      expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].sizeMetric).toBe("views");
+      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].sizeMetric).toBe("views");
     });
 
     it("follows a controlled sizeMetric and reports changes without switching itself", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist()], isPending: false });
+      useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, makePlaylist()], isPending: false });
       const onSizeMetricChange = vi.fn();
-      renderView({ viewMode: "wheel", sizeMetric: "views", onSizeMetricChange });
-      expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].sizeMetric).toBe("views");
+      renderView({ sizeMetric: "views", onSizeMetricChange });
+      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].sizeMetric).toBe("views");
 
       renderLeading();
       fireEvent.click(screen.getByRole("button", { name: "Size by songs" }));
 
       expect(onSizeMetricChange).toHaveBeenCalledWith("songs");
-      expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].sizeMetric).toBe("views");
+      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].sizeMetric).toBe("views");
     });
 
     it("hides the toggle and sizes by songs when the backend sends no viewsCount", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist({ viewsCount: undefined })], isPending: false });
-      renderView({ viewMode: "wheel", sizeMetric: "views" });
+      useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, makePlaylist({ viewsCount: undefined })], isPending: false });
+      renderView({ sizeMetric: "views" });
 
-      expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].sizeMetric).toBe("songs");
-      expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].floatingControlsLeading).toBeUndefined();
+      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].sizeMetric).toBe("songs");
+      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].floatingControlsLeading).toBeUndefined();
     });
   });
 
   describe("busy indicator", () => {
-    const lastWheelProps = () => treeWheelPropsMock.mock.calls.at(-1)?.[0];
+    const lastWheelProps = () => treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0];
 
     it("is off once the tree is loaded and idle", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist()], isPending: false, isFetching: false });
-      renderView({ viewMode: "wheel" });
+      useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, makePlaylist()], isPending: false, isFetching: false });
+      renderView({});
 
       expect(lastWheelProps().busy).toBe(false);
     });
 
     it("is off after the size metric toggle settles", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist()], isPending: false, isFetching: false });
-      renderView({ viewMode: "wheel" });
+      useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, makePlaylist()], isPending: false, isFetching: false });
+      renderView({});
       render(<>{lastWheelProps().floatingControlsLeading}</>);
       fireEvent.click(screen.getByRole("button", { name: "Size by views" }));
 
@@ -523,75 +420,37 @@ describe("GenreTreeView", () => {
     });
 
     it("keeps the tree mounted and turns busy on while the tree refetches", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist()], isPending: false, isFetching: true });
-      renderView({ viewMode: "wheel" });
+      useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, makePlaylist()], isPending: false, isFetching: true });
+      renderView({});
 
-      expect(screen.getByTestId("tree-wheel")).toBeInTheDocument();
+      expect(screen.getByTestId("tree-wheel-radial-pop-core")).toBeInTheDocument();
       expect(lastWheelProps().busy).toBe(true);
     });
 
     it("keeps the tree mounted and turns busy on while an artist's counts load", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist()], isPending: false, isFetching: false });
+      useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, makePlaylist()], isPending: false, isFetching: false });
       useArtistGenreCountsMock.mockReturnValue({ data: undefined, isPending: true, isError: false });
-      renderView({ viewMode: "wheel", artistUuid: "3f0d7b1e-8a3c-4d57-9a53-2b7f4f9c0a11" });
+      renderView({ artistUuid: "3f0d7b1e-8a3c-4d57-9a53-2b7f4f9c0a11" });
 
-      expect(screen.getByTestId("tree-wheel")).toBeInTheDocument();
-      expect(lastWheelProps().genrePlaylists).toHaveLength(1);
+      expect(screen.getByTestId("tree-wheel-radial-pop-core")).toBeInTheDocument();
+      expect(lastWheelProps().genrePlaylists).toHaveLength(2);
       expect(lastWheelProps().busy).toBe(true);
     });
   });
 
   it("passes defaultViewport and onViewportChange to the wheel", () => {
-    useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist()], isPending: false });
+    useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, makePlaylist()], isPending: false });
     const defaultViewport = { x: 10, y: 20, zoom: 1.5 };
     const onViewportChange = vi.fn();
-    renderView({ viewMode: "wheel", defaultViewport, onViewportChange });
+    renderView({ defaultViewport, onViewportChange });
 
-    const props = treeWheelPropsMock.mock.calls.at(-1)?.[0];
+    const props = treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0];
     expect(props.defaultViewport).toBe(defaultViewport);
     expect(props.onViewportChange).toBe(onViewportChange);
   });
 
-  it("switches to wheel view and passes genre playlists through", () => {
-    useListFullGenrePlaylistsMock.mockReturnValue({
-      data: [makePlaylist()],
-      isPending: false,
-    });
-    renderView();
 
-    fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
 
-    expect(screen.getByTestId("tree-wheel")).toBeInTheDocument();
-    expect(screen.queryByTestId("tree-per-root")).not.toBeInTheDocument();
-    expect(treeWheelPropsMock.mock.calls[0][0].genrePlaylists).toEqual([
-      makePlaylist(),
-    ]);
-  });
-
-  it("defaults genrePlaylists to an empty array in wheel view when data is undefined", () => {
-    useListFullGenrePlaylistsMock.mockReturnValue({
-      data: undefined,
-      isPending: false,
-    });
-    renderView();
-
-    fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
-
-    expect(treeWheelPropsMock.mock.calls[0][0].genrePlaylists).toEqual([]);
-  });
-
-  it("switches back to stacked view", () => {
-    useListFullGenrePlaylistsMock.mockReturnValue({
-      data: [makePlaylist()],
-      isPending: false,
-    });
-    renderView();
-
-    fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
-    fireEvent.click(screen.getByRole("button", { name: "Stacked" }));
-
-    expect(screen.getByTestId("tree-per-root")).toBeInTheDocument();
-  });
 
   it("hides the Add root button when readOnly", () => {
     renderView({ readOnly: true });
@@ -603,29 +462,24 @@ describe("GenreTreeView", () => {
 
   it("passes readOnly through to the tree components", () => {
     useListFullGenrePlaylistsMock.mockReturnValue({
-      data: [makePlaylist()],
+      data: [popRoot, makePlaylist()],
       isPending: false,
     });
     renderView({ readOnly: true });
 
-    fireEvent.click(screen.getByRole("button", { name: "Stacked" }));
-    expect(treePerRootPropsMock.mock.calls[0][0].readOnly).toBe(true);
-
-    fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
-    expect(treeWheelPropsMock.mock.calls[0][0].readOnly).toBe(true);
+    expect(treeWheelRadialPopCorePropsMock.mock.calls[0][0].readOnly).toBe(true);
   });
 
   it("renders the danger zone and the expanded state in the genre panel", () => {
     useListFullGenrePlaylistsMock.mockReturnValue({
-      data: [makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } })],
+      data: [popRoot, makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } })],
       isPending: false,
     });
     const onExpandedChange = vi.fn();
     const renderDangerZone = vi.fn(() => <p>Danger zone</p>);
     renderView({ renderDangerZone, expanded: true, onExpandedChange });
-    fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
     act(() => {
-      treeWheelPropsMock.mock.calls.at(-1)?.[0].onSelectedNodeChange({ id: "gp1" });
+      treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].onSelectedNodeChange({ id: "gp1" });
     });
 
     expect(screen.getByText("Danger zone")).toBeInTheDocument();
@@ -640,28 +494,13 @@ describe("GenreTreeView", () => {
       isPending: false,
     });
     renderView({ overlayPanel: { title: "About", content: <p>About body</p>, onClose: vi.fn() } });
-    for (const view of ["Pop/Core", "Stacked", "Wheel"]) {
-      fireEvent.click(screen.getByRole("button", { name: view }));
-      expect(screen.getByRole("complementary", { name: "About" })).toHaveTextContent("About body");
-    }
+    expect(screen.getByRole("complementary", { name: "About" })).toHaveTextContent("About body");
   });
 
-  it("shows the overlayPanel once in the stacked view with several roots", () => {
-    useListFullGenrePlaylistsMock.mockReturnValue({
-      data: [
-        makePlaylist({ uuid: "a", name: "A", root: { uuid: "a" }, parent: null }),
-        makePlaylist({ uuid: "b", name: "B", root: { uuid: "b" }, parent: null }),
-      ],
-      isPending: false,
-    });
-    renderView({ overlayPanel: { title: "About", content: <p>About body</p>, onClose: vi.fn() }, viewMode: "stacked" });
-
-    expect(screen.getAllByText("About body")).toHaveLength(1);
-  });
 
   describe("layout props", () => {
     beforeEach(() => {
-      useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist()], isPending: false });
+      useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, makePlaylist()], isPending: false });
     });
 
     it("applies className to the root and adds no outer margin by default", () => {
@@ -725,13 +564,13 @@ describe("GenreTreeView", () => {
 
         it("opens the selected entity while the genre playlists load", () => {
           useListFullGenrePlaylistsMock.mockReturnValue({ data: undefined, isPending: true });
-          renderView({ ...tabProps, viewMode: "stacked" });
+          renderView({ ...tabProps });
           expect(screen.getByLabelText("Hide panel")).toBeInTheDocument();
         });
 
         it("opens the selected entity before the wheel handoff", () => {
           const raf = stubRaf();
-          renderView({ ...tabProps, viewMode: "wheel" });
+          renderView({ ...tabProps });
           expect(tabWrapper()).toHaveAttribute("data-collapsed", "false");
           act(() => {
             raf.flush();
@@ -740,10 +579,6 @@ describe("GenreTreeView", () => {
           expect(tabWrapper()).toHaveAttribute("data-collapsed", "false");
         });
 
-        it("shows right away in a view without a handoff", () => {
-          renderView({ ...tabProps, viewMode: "stacked" });
-          expect(tabWrapper()).toHaveAttribute("data-collapsed", "false");
-        });
       });
 
       it("works uncontrolled when no callbacks are passed", () => {
@@ -760,7 +595,7 @@ describe("GenreTreeView", () => {
 
       it("marks the left column hidden only while the panel is collapsed", () => {
         const column = () => screen.getByRole("complementary", { hidden: true }).closest(".genre-tree-view");
-        renderView({ ...tabProps, viewMode: "stacked" });
+        renderView({ ...tabProps });
         expect(column()).not.toHaveAttribute("data-left-panel");
         fireEvent.click(screen.getByRole("button", { name: "Hide panel" }));
         expect(column()).toHaveAttribute("data-left-panel", "hidden");
@@ -834,30 +669,28 @@ describe("GenreTreeView", () => {
   describe("rotation and toolbar toggles", () => {
     it("default to off and are passed through to the wheel view", () => {
       useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [makePlaylist()],
+        data: [popRoot, makePlaylist()],
         isPending: false,
       });
       renderView();
 
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
 
-      expect(treeWheelPropsMock.mock.calls[0][0].allowWheelRotation).toBe(
+      expect(treeWheelRadialPopCorePropsMock.mock.calls[0][0].allowWheelRotation).toBe(
         false,
       );
     });
 
     it("toggle on and pass through to the wheel view", () => {
       useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [makePlaylist()],
+        data: [popRoot, makePlaylist()],
         isPending: false,
       });
       renderView();
 
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
       fireEvent.click(screen.getByRole("button", { name: "Rotation" }));
 
       expect(
-        treeWheelPropsMock.mock.calls.at(-1)?.[0].allowWheelRotation,
+        treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].allowWheelRotation,
       ).toBe(true);
     });
 
@@ -875,7 +708,6 @@ describe("GenreTreeView", () => {
       });
       renderView();
 
-      fireEvent.click(screen.getByRole("button", { name: "Pop/Core" }));
       fireEvent.click(screen.getByRole("button", { name: "Rotation" }));
 
       expect(
@@ -884,55 +716,9 @@ describe("GenreTreeView", () => {
       ).toBe(true);
     });
 
-    it("hides the Rotation toggle in stacked view", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [makePlaylist()],
-        isPending: false,
-      });
-      renderView();
 
-      fireEvent.click(screen.getByRole("button", { name: "Stacked" }));
-
-      expect(
-        screen.queryByRole("button", { name: "Rotation" }),
-      ).not.toBeInTheDocument();
-
-    });
-
-    it("renders stacked trees in modifier wheel-zoom mode so the list can scroll", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [makePlaylist()],
-        isPending: false,
-      });
-      renderView();
-
-      fireEvent.click(screen.getByRole("button", { name: "Stacked" }));
-
-      expect(treePerRootPropsMock.mock.calls.at(-1)?.[0].wheelZoom).toBe(
-        "modifier",
-      );
-    });
   });
 
-  it("passes focus props to the pop-core view only, not to outline", () => {
-    useListFullGenrePlaylistsMock.mockReturnValue({
-      data: [makePlaylist({ uuid: "gp1", name: "Mainstream Pop", root: { uuid: "gp1" }, parent: null })],
-      isPending: false,
-    });
-    const onFocusGenreChange = vi.fn();
-    renderView({ focusGenreUuid: "gp1", onFocusGenreChange });
-
-    fireEvent.click(screen.getByRole("button", { name: "Pop/Core" }));
-    const popCoreProps = treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0];
-    expect(popCoreProps.focusGenreUuid).toBe("gp1");
-    expect(popCoreProps.onFocusGenreChange).toBe(onFocusGenreChange);
-
-    fireEvent.click(screen.getByRole("button", { name: "Outline" }));
-    const outlineProps = treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0];
-    expect(outlineProps.outline).toBe(true);
-    expect(outlineProps).not.toHaveProperty("focusGenreUuid");
-    expect(outlineProps).not.toHaveProperty("onFocusGenreChange");
-  });
 
   it("requires focusGenreUuid and onFocusGenreChange together at the type level", () => {
     const base = {
@@ -949,38 +735,6 @@ describe("GenreTreeView", () => {
     expect([focusOnly, callbackOnly]).toHaveLength(2);
   });
 
-  describe("outline view", () => {
-    it("switches to the outline view and hides the Rotation toggle", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [
-          makePlaylist({
-            uuid: "gp1",
-            name: "Mainstream Pop",
-            root: { uuid: "gp1" },
-            parent: null,
-          }),
-        ],
-        isPending: false,
-      });
-      renderView();
-
-      fireEvent.click(screen.getByRole("button", { name: "Outline" }));
-
-      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].outline).toBe(true);
-      expect(screen.queryByRole("button", { name: "Rotation" })).not.toBeInTheDocument();
-    });
-
-    it("falls back to the wheel view for a controlled outline mode with no 'Mainstream Pop' root", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [makePlaylist({ root: { uuid: "gp1" } })],
-        isPending: false,
-      });
-      renderView({ viewMode: "outline" });
-
-      expect(treeWheelRadialPopCorePropsMock).not.toHaveBeenCalled();
-      expect(treeWheelPropsMock).toHaveBeenCalled();
-    });
-  });
 
   describe("criteria-less playlists (Genreless)", () => {
     const pop = makePlaylist({
@@ -1005,30 +759,13 @@ describe("GenreTreeView", () => {
       fireEvent.change(screen.getByLabelText("Search"), { target: { value: "genrel" } });
     }
 
-    it("excludes them from the wheel view and its search", () => {
-      renderView({ viewMode: "wheel" });
-
-      expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].genrePlaylists).toEqual([pop]);
-      searchGenreless();
-      expect(screen.queryByRole("button", { name: "Genreless" })).not.toBeInTheDocument();
-    });
 
     it("excludes them from the pop-core view", () => {
-      renderView({ viewMode: "pop-core" });
+      renderView({});
 
       expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].genrePlaylists).toEqual([pop]);
     });
 
-    it("keeps them in the outline view and its search", () => {
-      renderView({ viewMode: "outline" });
-
-      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].genrePlaylists).toEqual([
-        pop,
-        genreless,
-      ]);
-      searchGenreless();
-      expect(screen.getByRole("option", { name: "Genreless" })).toBeInTheDocument();
-    });
   });
 
   describe("unaccepted roots", () => {
@@ -1063,111 +800,19 @@ describe("GenreTreeView", () => {
       fireEvent.change(screen.getByLabelText("Search"), { target: { value: "imported" } });
     }
 
-    it("hides them and their subtree from the wheel view and its search", () => {
-      renderView({ viewMode: "wheel" });
-
-      expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].genrePlaylists).toEqual([pop]);
-      searchImported();
-      expect(screen.queryByRole("button", { name: "Imported Root" })).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Imported Child" })).not.toBeInTheDocument();
-    });
 
     it("hides them and their subtree from the pop-core view", () => {
-      renderView({ viewMode: "pop-core" });
+      renderView({});
 
       expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].genrePlaylists).toEqual([pop]);
     });
 
-    it("hides them and their subtree from the outline view", () => {
-      renderView({ viewMode: "outline" });
 
-      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].genrePlaylists).toEqual([pop]);
-    });
-
-    it("keeps them and their subtree in the stacked view", () => {
-      renderView({ viewMode: "stacked" });
-
-      const rendered = treePerRootPropsMock.mock.calls.flatMap(
-        ([props]) => props.genrePlaylistTreePerRoot,
-      );
-      expect(rendered).toEqual(expect.arrayContaining([unacceptedRoot, unacceptedChild]));
-      searchImported();
-      expect(screen.getByRole("option", { name: "Imported Root" })).toBeInTheDocument();
-      expect(screen.getByRole("option", { name: "Imported Child" })).toBeInTheDocument();
-    });
   });
 
   describe("pop-core view", () => {
-    it("disables the Pop/Core toggle with an explanatory title when there is no 'Mainstream Pop' root", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [
-          makePlaylist({
-            uuid: "gp1",
-            name: "Rock",
-            root: { uuid: "gp1" },
-            parent: null,
-          }),
-        ],
-        isPending: false,
-      });
-      renderView();
 
-      const popCoreButton = screen.getByRole("button", { name: "Pop/Core" });
-      expect(popCoreButton).toBeDisabled();
-      expect(popCoreButton).toHaveAttribute(
-        "title",
-        "This genre tree has no 'Mainstream Pop' root yet",
-      );
-    });
 
-    it("enables the Pop/Core toggle when a 'Mainstream Pop' root exists", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [
-          makePlaylist({
-            uuid: "gp1",
-            name: "Mainstream Pop",
-            root: { uuid: "gp1" },
-            parent: null,
-          }),
-        ],
-        isPending: false,
-      });
-      renderView();
-
-      expect(screen.getByRole("button", { name: "Pop/Core" })).toBeEnabled();
-    });
-
-    it("switches to the pop-core view and passes genre playlists through", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [
-          makePlaylist({
-            uuid: "gp1",
-            name: "Mainstream Pop",
-            root: { uuid: "gp1" },
-            parent: null,
-          }),
-        ],
-        isPending: false,
-      });
-      renderView();
-
-      fireEvent.click(screen.getByRole("button", { name: "Pop/Core" }));
-
-      expect(
-        screen.getByTestId("tree-wheel-radial-pop-core"),
-      ).toBeInTheDocument();
-      expect(screen.queryByTestId("tree-per-root")).not.toBeInTheDocument();
-      expect(
-        treeWheelRadialPopCorePropsMock.mock.calls[0][0].genrePlaylists,
-      ).toEqual([
-        makePlaylist({
-          uuid: "gp1",
-          name: "Mainstream Pop",
-          root: { uuid: "gp1" },
-          parent: null,
-        }),
-      ]);
-    });
 
     it("passes readOnly through to the pop-core tree component", () => {
       useListFullGenrePlaylistsMock.mockReturnValue({
@@ -1183,7 +828,6 @@ describe("GenreTreeView", () => {
       });
       renderView({ readOnly: true });
 
-      fireEvent.click(screen.getByRole("button", { name: "Pop/Core" }));
 
       expect(treeWheelRadialPopCorePropsMock.mock.calls[0][0].readOnly).toBe(
         true,
@@ -1204,10 +848,8 @@ describe("GenreTreeView", () => {
       };
       const { rerender } = render(<GenreTreeView {...props} />);
 
-      // Loading finishes on data with no "Mainstream Pop" root while still defaulted to
-      // "pop-core" — GenrePlaylistTreeWheelRadialPopCore throws on mount without that root, so
-      // it must never be rendered here, not even for the one commit before the corrective effect
-      // would otherwise run.
+      // Loading finishes on data with no "Mainstream Pop" root. GenrePlaylistTreeWheelRadialPopCore
+      // throws on mount without that root, so it must never be rendered here, not even for one commit.
       useListFullGenrePlaylistsMock.mockReturnValue({
         data: [
           makePlaylist({
@@ -1222,10 +864,8 @@ describe("GenreTreeView", () => {
       rerender(<GenreTreeView {...props} />);
 
       expect(treeWheelRadialPopCorePropsMock).not.toHaveBeenCalled();
-      expect(
-        screen.queryByTestId("tree-wheel-radial-pop-core"),
-      ).not.toBeInTheDocument();
-      expect(screen.getByTestId("tree-wheel")).toBeInTheDocument();
+      expect(screen.queryByTestId("tree-wheel-radial-pop-core")).not.toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent("no 'Mainstream Pop' root");
     });
   });
 
@@ -1309,37 +949,12 @@ describe("GenreTreeView", () => {
       ).toBeInTheDocument();
     });
 
-    it("reveals the wheel graph and drops the skeleton only once the graph has had time to settle", () => {
-      const raf = stubRaf();
-      useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [makePlaylist()],
-        isPending: false,
-      });
-      renderView();
-
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
-
-      expect(
-        screen.getByTestId("genre-tree-wheel-skeleton"),
-      ).toBeInTheDocument();
-
-      act(() => {
-        raf.flush();
-        raf.flush();
-      });
-
-      expect(
-        screen.queryByTestId("genre-tree-wheel-skeleton"),
-      ).not.toBeInTheDocument();
-      expect(screen.getByTestId("tree-wheel")).toBeInTheDocument();
-    });
   });
 
   describe("genre panel body", () => {
     function selectGenre(id = "gp1") {
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
       act(() => {
-        treeWheelPropsMock.mock.calls.at(-1)?.[0].onSelectedNodeChange({ id });
+        treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].onSelectedNodeChange({ id });
       });
     }
 
@@ -1361,7 +976,7 @@ describe("GenreTreeView", () => {
 
     beforeEach(() => {
       useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [
+        data: [popRoot, 
           makePlaylist({ uuid: "gp1", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } }),
           makePlaylist({ uuid: "gp2", criteria: { uuid: makeGenreUuid("c2"), name: "Blues" } }),
           makePlaylist({ uuid: "gp3", criteria: null }),
@@ -1395,7 +1010,7 @@ describe("GenreTreeView", () => {
 
     it("places Ancestors right after Family for a genre with an ancestor", () => {
       useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [
+        data: [popRoot, 
           makePlaylist({ uuid: "gp1", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } }),
           makePlaylist({
             uuid: "gp4",
@@ -1500,7 +1115,6 @@ describe("GenreTreeView", () => {
     // The panel shell may subscribe to a disabled query before a genre is selected.
     it("keeps the overview query disabled without a selected genre", () => {
       renderView();
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
 
       expect(useFetchGenreOverviewMock.mock.calls.every(([id]) => id === null)).toBe(true);
     });
@@ -1510,7 +1124,7 @@ describe("GenreTreeView", () => {
     beforeEach(() => {
       vi.useFakeTimers();
       useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [
+        data: [popRoot, 
           makePlaylist({ uuid: "gp1", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } }),
           makePlaylist({ uuid: "gp2", criteria: { uuid: makeGenreUuid("c2"), name: "Blues" } }),
           makePlaylist({ uuid: "gp3", criteria: null }),
@@ -1524,12 +1138,11 @@ describe("GenreTreeView", () => {
     });
 
     function hover(id: string) {
-      treeWheelPropsMock.mock.calls.at(-1)?.[0].onNodeHover({ id });
+      treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].onNodeHover({ id });
     }
 
     it("prefetches the hovered node's overview once the pointer rests", () => {
       renderView();
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
 
       hover("gp1");
       expect(prefetchGenreOverviewMock).not.toHaveBeenCalled();
@@ -1540,7 +1153,6 @@ describe("GenreTreeView", () => {
 
     it("only prefetches the last node when the pointer sweeps across rows", () => {
       renderView();
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
 
       hover("gp1");
       vi.advanceTimersByTime(50);
@@ -1552,7 +1164,6 @@ describe("GenreTreeView", () => {
 
     it("doesn't prefetch a node with no associated criteria", () => {
       renderView();
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
 
       hover("gp1");
       hover("gp3");
@@ -1563,7 +1174,6 @@ describe("GenreTreeView", () => {
 
     it("cancels a pending prefetch on unmount", () => {
       renderView();
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
 
       hover("gp1");
       cleanup();
@@ -1572,29 +1182,21 @@ describe("GenreTreeView", () => {
       expect(prefetchGenreOverviewMock).not.toHaveBeenCalled();
     });
 
-    it("passes onNodeHover to every tree renderer", () => {
+    it("passes onNodeHover to the pop-core tree", () => {
       useListFullGenrePlaylistsMock.mockReturnValue({
         data: [makePlaylist({ uuid: "gp1", name: "Mainstream Pop", parent: null })],
         isPending: false,
       });
       renderView();
 
-      fireEvent.click(screen.getByRole("button", { name: "Stacked" }));
-      expect(treePerRootPropsMock.mock.calls.at(-1)?.[0].onNodeHover).toEqual(expect.any(Function));
-      fireEvent.click(screen.getByRole("button", { name: "Pop/Core" }));
       expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].onNodeHover).toEqual(expect.any(Function));
-      fireEvent.click(screen.getByRole("button", { name: "Outline" }));
-      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0]).toMatchObject({
-        outline: true,
-        onNodeHover: expect.any(Function),
-      });
     });
   });
 
   describe("genre search", () => {
     it("selecting a search result updates the info panel the same way a node click does", () => {
       useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } })],
+        data: [popRoot, makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } })],
         isPending: false,
       });
       useFetchGenreOverviewMock.mockImplementation((id: string | null) =>
@@ -1612,34 +1214,31 @@ describe("GenreTreeView", () => {
       });
       fireEvent.mouseDown(screen.getByRole("option", { name: "Jazz" }));
 
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
 
       expect(screen.getByText("Improvised music with swung rhythms.")).toBeInTheDocument();
     });
 
     it("passes the selected node id through to the active tree renderer for highlighting", () => {
       useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } })],
+        data: [popRoot, makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } })],
         isPending: false,
       });
       renderView();
 
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
       fireEvent.change(screen.getByRole("combobox", { name: "Search" }), {
         target: { value: "Jazz" },
       });
       fireEvent.mouseDown(screen.getByRole("option", { name: "Jazz" }));
 
-      expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].selectedNodeId).toBe("gp1");
+      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].selectedNodeId).toBe("gp1");
     });
 
     it("fills the search bar with the selected genre's name and clears everything on ✕", () => {
       useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } })],
+        data: [popRoot, makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } })],
         isPending: false,
       });
       renderView();
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
       const input = screen.getByRole("combobox", { name: "Search" });
 
       fireEvent.change(input, { target: { value: "Ja" } });
@@ -1651,16 +1250,15 @@ describe("GenreTreeView", () => {
       fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
 
       expect(input).toHaveValue("");
-      expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].selectedNodeId).toBeNull();
+      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].selectedNodeId).toBeNull();
     });
 
     it("offers the close cross only while a panel is open", () => {
       useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } })],
+        data: [popRoot, makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } })],
         isPending: false,
       });
       renderView();
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
 
       fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "Ja" } });
 
@@ -1669,15 +1267,14 @@ describe("GenreTreeView", () => {
 
     function openBand(id: string) {
       act(() => {
-        treeWheelPropsMock.mock.calls.at(-1)?.[0].onSelectedNodeChange({ id });
+        treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].onSelectedNodeChange({ id });
       });
     }
 
     it("plays the selected genre from the action band's Play button", () => {
       const jazz = makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } });
-      useListFullGenrePlaylistsMock.mockReturnValue({ data: [jazz], isPending: false });
+      useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, jazz], isPending: false });
       renderView();
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
 
       fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "Ja" } });
       fireEvent.mouseDown(screen.getByRole("option", { name: "Jazz" }));
@@ -1689,10 +1286,9 @@ describe("GenreTreeView", () => {
 
     it("pauses instead of reloading when the selected genre is already the playing tracklist", () => {
       const jazz = makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } });
-      useListFullGenrePlaylistsMock.mockReturnValue({ data: [jazz], isPending: false });
+      useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, jazz], isPending: false });
       trackListState.value = { origin: { type: "GENRE_PLAYLIST", uuid: "gp1", scope: "me" } };
       renderView();
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
 
       fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "Ja" } });
       fireEvent.mouseDown(screen.getByRole("option", { name: "Jazz" }));
@@ -1706,12 +1302,11 @@ describe("GenreTreeView", () => {
 
     it("logs when loading the genre playlist tracks fails", async () => {
       const jazz = makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } });
-      useListFullGenrePlaylistsMock.mockReturnValue({ data: [jazz], isPending: false });
+      useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, jazz], isPending: false });
       const failure = new Error("boom");
       playNewTrackListFromGenrePlaylistMock.mockRejectedValueOnce(failure);
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
       renderView();
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
 
       fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "Ja" } });
       fireEvent.mouseDown(screen.getByRole("option", { name: "Jazz" }));
@@ -1732,7 +1327,7 @@ describe("GenreTreeView", () => {
       });
       useListFullGenrePlaylistsMock.mockReturnValue({ data: [parent, child], isPending: false });
       const onFocusGenreChange = vi.fn();
-      renderView({ viewMode: "pop-core", focusGenreUuid: null, onFocusGenreChange });
+      renderView({ focusGenreUuid: null, onFocusGenreChange });
 
       fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "Main" } });
       fireEvent.mouseDown(screen.getByRole("option", { name: "Mainstream Pop" }));
@@ -1743,9 +1338,8 @@ describe("GenreTreeView", () => {
 
     it("wires the action band's Add, Rename and Parent actions to the host callbacks", () => {
       const jazz = makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } });
-      useListFullGenrePlaylistsMock.mockReturnValue({ data: [jazz], isPending: false });
+      useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, jazz], isPending: false });
       const props = renderView();
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
       openBand("gp1");
 
       fireEvent.click(screen.getByRole("button", { name: "Add" }));
@@ -1762,9 +1356,8 @@ describe("GenreTreeView", () => {
       const rock = makePlaylist({ uuid: "gp3", name: "Rock", criteria: { uuid: makeGenreUuid("c3"), name: "Rock" } });
 
       it("shows the popup through the popup context", () => {
-        useListFullGenrePlaylistsMock.mockReturnValue({ data: [jazz, rock], isPending: false });
+        useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, jazz, rock], isPending: false });
         renderView();
-        fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
         openBand("gp1");
         fireEvent.click(screen.getByRole("button", { name: "Parent" }));
 
@@ -1772,7 +1365,7 @@ describe("GenreTreeView", () => {
         expect(popup.type).toBe(ChangeParentPopup);
         expect(popup.props).toMatchObject({
           genrePlaylist: jazz,
-          genrePlaylists: [jazz, rock],
+          genrePlaylists: [popRoot, jazz, rock],
           scope: "me",
           getBackendBaseUrl,
           onClose: hidePopupMock,
@@ -1781,9 +1374,8 @@ describe("GenreTreeView", () => {
 
       it("hands onParentChanged to the popup", () => {
         const onParentChanged = vi.fn();
-        useListFullGenrePlaylistsMock.mockReturnValue({ data: [jazz, rock], isPending: false });
+        useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, jazz, rock], isPending: false });
         renderView({ onParentChanged });
-        fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
         openBand("gp1");
         fireEvent.click(screen.getByRole("button", { name: "Parent" }));
 
@@ -1791,11 +1383,10 @@ describe("GenreTreeView", () => {
       });
 
       it("does not hand a reparent mode to the tree components", () => {
-        useListFullGenrePlaylistsMock.mockReturnValue({ data: [jazz, rock], isPending: false });
+        useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, jazz, rock], isPending: false });
         renderView();
-        fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
 
-        const props = treeWheelPropsMock.mock.calls.at(-1)?.[0];
+        const props = treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0];
         expect(props.reparentingGenreUuid).toBeUndefined();
         expect(props.onReparentRequest).toBeUndefined();
       });
@@ -1823,9 +1414,8 @@ describe("GenreTreeView", () => {
       });
 
       function openWheelBand(nodeId: string, props: Parameters<typeof renderView>[0] = {}) {
-        useListFullGenrePlaylistsMock.mockReturnValue({ data: [root, bebop, smoothJazz, hardBop], isPending: false });
+        useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, root, bebop, smoothJazz, hardBop], isPending: false });
         renderView(props);
-        fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
         openBand(nodeId);
       }
 
@@ -1845,9 +1435,8 @@ describe("GenreTreeView", () => {
       });
 
       it("enables Make pop when no sibling is pop", () => {
-        useListFullGenrePlaylistsMock.mockReturnValue({ data: [root, bebop], isPending: false });
+        useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, root, bebop], isPending: false });
         renderView();
-        fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
         openBand("gp2");
         fireEvent.click(screen.getByRole("button", { name: "Make pop" }));
 
@@ -1871,9 +1460,8 @@ describe("GenreTreeView", () => {
     });
 
     it("hides the mutating band actions when read-only", () => {
-      useListFullGenrePlaylistsMock.mockReturnValue({ data: [makePlaylist()], isPending: false });
+      useListFullGenrePlaylistsMock.mockReturnValue({ data: [popRoot, makePlaylist()], isPending: false });
       renderView({ readOnly: true });
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
       openBand("gp1");
 
       expect(screen.queryByRole("button", { name: "Add" })).not.toBeInTheDocument();
@@ -1883,14 +1471,13 @@ describe("GenreTreeView", () => {
 
     it("returns to the previously selected genre from the search field's Previous button", () => {
       useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [
+        data: [popRoot, 
           makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } }),
           makePlaylist({ uuid: "gp2", name: "Blues", criteria: { uuid: makeGenreUuid("c2"), name: "Blues" } }),
         ],
         isPending: false,
       });
       renderView();
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
       expect(screen.queryByRole("button", { name: "Previous" })).not.toBeInTheDocument();
 
       openBand("gp1");
@@ -1902,7 +1489,7 @@ describe("GenreTreeView", () => {
 
     it("follows a controlled selectedNodeId and reports user selections without owning them", () => {
       useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [
+        data: [popRoot, 
           makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } }),
           makePlaylist({ uuid: "gp2", name: "Blues", criteria: { uuid: makeGenreUuid("c2"), name: "Blues" } }),
         ],
@@ -1915,43 +1502,41 @@ describe("GenreTreeView", () => {
         handleGenreRenameAction: vi.fn(),
         getBackendBaseUrl,
         artistSearch: false,
-        viewMode: "wheel",
         selectedGenreUuid: makeGenreUuid("c1"),
         onSelectedGenreUuidChange,
       };
       const { rerender } = render(<GenreTreeView {...props} />);
       const input = screen.getByRole("combobox", { name: "Search" });
 
-      expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].selectedNodeId).toBe("gp1");
+      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].selectedNodeId).toBe("gp1");
       expect(input).toHaveValue("Jazz");
 
       act(() => {
-        treeWheelPropsMock.mock.calls.at(-1)?.[0].onSelectedNodeChange({ id: "gp2" });
+        treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].onSelectedNodeChange({ id: "gp2" });
       });
 
       expect(onSelectedGenreUuidChange).toHaveBeenCalledWith(makeGenreUuid("c2"));
-      expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].selectedNodeId).toBe("gp1");
+      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].selectedNodeId).toBe("gp1");
 
       rerender(<GenreTreeView {...props} selectedGenreUuid={makeGenreUuid("c2")} />);
 
-      expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].selectedNodeId).toBe("gp2");
+      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].selectedNodeId).toBe("gp2");
       expect(input).toHaveValue("Blues");
     });
 
     it("shows the name of a genre selected from the tree in the search bar", () => {
       useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } })],
+        data: [popRoot, makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } })],
         isPending: false,
       });
       renderView();
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
 
       act(() => {
-        treeWheelPropsMock.mock.calls.at(-1)?.[0].onSelectedNodeChange({ id: "gp1" });
+        treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].onSelectedNodeChange({ id: "gp1" });
       });
 
       expect(screen.getByRole("combobox", { name: "Search" })).toHaveValue("Jazz");
-      expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].selectedNodeId).toBe("gp1");
+      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].selectedNodeId).toBe("gp1");
     });
   });
   describe("below md", () => {
@@ -1963,7 +1548,7 @@ describe("GenreTreeView", () => {
           ({ matches: query === SHEET_VIEWPORT_QUERY, media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList,
       );
       useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } })],
+        data: [popRoot, makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } })],
         isPending: false,
       });
     });
@@ -1973,7 +1558,6 @@ describe("GenreTreeView", () => {
     });
 
     function selectJazz() {
-      fireEvent.click(screen.getByRole("button", { name: "Wheel" }));
       fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "Ja" } });
       fireEvent.mouseDown(screen.getByRole("option", { name: "Jazz" }));
     }
@@ -1992,7 +1576,7 @@ describe("GenreTreeView", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
-      expect(treeWheelPropsMock.mock.calls.at(-1)?.[0].selectedNodeId).toBeNull();
+      expect(treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0].selectedNodeId).toBeNull();
     });
   });
 
@@ -2106,7 +1690,7 @@ describe("GenreTreeView", () => {
 
     beforeEach(() => {
       useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [
+        data: [popRoot, 
           makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } }),
           makePlaylist({ uuid: "gp2", name: "Blues", criteria: { uuid: makeGenreUuid("c2"), name: "Blues" } }),
         ],
@@ -2123,9 +1707,8 @@ describe("GenreTreeView", () => {
       handleGenreCreationAction: vi.fn(),
       handleGenreRenameAction: vi.fn(),
       getBackendBaseUrl,
-      viewMode: "wheel" as const,
     });
-    const wheelProps = () => treeWheelPropsMock.mock.calls.at(-1)?.[0];
+    const wheelProps = () => treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0];
     const pickSuggestion = () => {
       fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "band" } });
       fireEvent.mouseDown(screen.getByRole("option", { name: /Band/ }));
@@ -2371,7 +1954,7 @@ describe("GenreTreeView", () => {
 
     beforeEach(() => {
       useListFullGenrePlaylistsMock.mockReturnValue({
-        data: [
+        data: [popRoot, 
           makePlaylist({ uuid: "gp1", name: "Jazz", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } }),
           makePlaylist({ uuid: "gp2", name: "Blues", parent: { uuid: "gp1", name: "Jazz" }, criteria: { uuid: makeGenreUuid("c2"), name: "Blues" } }),
         ],
@@ -2388,10 +1971,9 @@ describe("GenreTreeView", () => {
       handleGenreCreationAction: vi.fn(),
       handleGenreRenameAction: vi.fn(),
       getBackendBaseUrl,
-      viewMode: "wheel" as const,
       artistSearch: false as const,
     });
-    const wheelProps = () => treeWheelPropsMock.mock.calls.at(-1)?.[0];
+    const wheelProps = () => treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0];
     const pickSong = () => {
       fireEvent.change(screen.getByRole("combobox", { name: "Search" }), { target: { value: "karma" } });
       fireEvent.mouseDown(screen.getByRole("option", { name: /Karma Police/ }));

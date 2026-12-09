@@ -3,13 +3,11 @@ import { render } from "../../test-utils";
 
 const {
   genreTreeWheelRadialPopCorePropsMock,
-  genreTreeOutlinePropsMock,
   usePlayerMock,
   useTrackListMock,
   playGenreMock,
 } = vi.hoisted(() => ({
   genreTreeWheelRadialPopCorePropsMock: vi.fn(),
-  genreTreeOutlinePropsMock: vi.fn(),
   usePlayerMock: vi.fn(),
   useTrackListMock: vi.fn(),
   playGenreMock: vi.fn(),
@@ -18,10 +16,6 @@ const {
 vi.mock("@behindthemusictree/genre-tree-view", () => ({
   GenreTreeWheelRadialPopCore: (props: unknown) => {
     genreTreeWheelRadialPopCorePropsMock(props);
-    return null;
-  },
-  GenreTreeOutline: (props: unknown) => {
-    genreTreeOutlinePropsMock(props);
     return null;
   },
 }));
@@ -87,54 +81,6 @@ describe("GenrePlaylistTreeWheelRadialPopCore", () => {
     usePlayerMock.mockReturnValue({ isPlaying: false, setIsPlaying: vi.fn() });
     useTrackListMock.mockReturnValue({ trackList: null, playNewTrackListFromGenrePlaylist: playGenreMock });
     playGenreMock.mockResolvedValue(undefined);
-  });
-
-  describe("outline", () => {
-    it("renders GenreTreeWheelRadialPopCore, not GenreTreeOutline, by default", () => {
-      renderWheelRadialPopCore();
-
-      expect(genreTreeWheelRadialPopCorePropsMock).toHaveBeenCalled();
-      expect(genreTreeOutlinePropsMock).not.toHaveBeenCalled();
-    });
-
-    it("renders GenreTreeOutline instead of GenreTreeWheelRadialPopCore when outline is true", () => {
-      renderWheelRadialPopCore({ outline: true, allowWheelRotation: false });
-
-      expect(genreTreeOutlinePropsMock).toHaveBeenCalled();
-      expect(genreTreeWheelRadialPopCorePropsMock).not.toHaveBeenCalled();
-      // GenreTreeOutline has no allowWheelRotation prop — it must not leak through.
-      expect(genreTreeOutlinePropsMock.mock.calls[0][0]).not.toHaveProperty(
-        "allowWheelRotation",
-      );
-    });
-
-    it("passes defaultViewport and onViewportChange to the wheel but not to GenreTreeOutline", () => {
-      const viewport = { x: 10, y: 20, zoom: 1.5 };
-      const onViewportChange = vi.fn();
-      const viewportRestore = { viewport, revision: 42 };
-      renderWheelRadialPopCore({ defaultViewport: viewport, onViewportChange, viewportRestore });
-      const props = genreTreeWheelRadialPopCorePropsMock.mock.calls[0][0];
-      expect(props.defaultViewport).toBe(viewport);
-      expect(props.viewportRestore).toBe(viewportRestore);
-      expect(props.onViewportChange).toBe(onViewportChange);
-
-      renderWheelRadialPopCore({ outline: true, defaultViewport: viewport, onViewportChange, viewportRestore });
-      expect(genreTreeOutlinePropsMock.mock.calls[0][0]).not.toHaveProperty("defaultViewport");
-      expect(genreTreeOutlinePropsMock.mock.calls[0][0]).not.toHaveProperty("viewportRestore");
-    });
-
-    it("forwards focus props to the wheel as focusNodeId/onFocusChange but not to GenreTreeOutline", () => {
-      const onFocusGenreChange = vi.fn();
-      renderWheelRadialPopCore({ focusGenreUuid: makeGenrePlaylistUuid("gp1"), onFocusGenreChange });
-      const wheelProps = genreTreeWheelRadialPopCorePropsMock.mock.calls[0][0];
-      expect(wheelProps.focusNodeId).toBe(makeGenrePlaylistUuid("gp1"));
-      expect(wheelProps.onFocusChange).toBe(onFocusGenreChange);
-
-      renderWheelRadialPopCore({ outline: true, focusGenreUuid: makeGenrePlaylistUuid("gp1"), onFocusGenreChange });
-      const outlineProps = genreTreeOutlinePropsMock.mock.calls[0][0];
-      expect(outlineProps).not.toHaveProperty("focusNodeId");
-      expect(outlineProps).not.toHaveProperty("onFocusChange");
-    });
   });
 
   it("maps genre playlists to tree nodes including side, detaching criteria-less ones", () => {
