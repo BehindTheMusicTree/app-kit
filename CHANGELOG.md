@@ -3,6 +3,17 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [45.0.0](https://github.com/BehindTheMusicTree/app-kit/compare/v44.3.0...v45.0.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* **genre-tree:** keep the selected panel name out of the mobile search ([#634](https://github.com/BehindTheMusicTree/app-kit/issues/634))
+
+### Features
+
+* **genre-tree:** keep the selected panel name out of the mobile search ([#634](https://github.com/BehindTheMusicTree/app-kit/issues/634)) ([c1c34d0](https://github.com/BehindTheMusicTree/app-kit/commit/c1c34d072de57530a7c5e1372fa357e1b75b6eff))
+
 ## [44.3.0](https://github.com/BehindTheMusicTree/app-kit/compare/v44.2.0...v44.3.0) (2026-12-08)
 
 
