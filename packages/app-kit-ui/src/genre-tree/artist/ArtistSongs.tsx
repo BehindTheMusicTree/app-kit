@@ -44,6 +44,7 @@ export default function ArtistSongs({ artist, getBackendBaseUrl, renderArtistLin
         artist: artist.uuid,
         ordering,
         page,
+        playableFirst: true,
       }),
     schema: SongPageSchema,
     placeholderData: keepPreviousData,

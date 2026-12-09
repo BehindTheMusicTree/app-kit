@@ -77,7 +77,7 @@ export type GenrePlaylistTracksProps = GenrePlaylistTracksSlots & {
 };
 
 /**
- * "reference" lists the genre's whole songs catalogue (genre subtree), playable or not, while
+ * "reference" lists the genre's whole songs catalogue (genre subtree), playable songs first, then the unplayable ones (`playableFirst`), while
  * row playback uses the playable catalogue. The genre Play action uses playlist members. Other scopes have no catalogue endpoint; their
  * playlist is the catalogue (e.g. hear's uploaded tracks are always playable).
  */
@@ -124,7 +124,7 @@ export function GenrePlaylistTracks({
         true,
         false,
         {},
-        { genre: genreUuid, ...genreMusicQueryParams(selection), ...(artist && { artist: artist.uuid }), pageSize: CATALOGUE_PAGE_SIZE, withTotal: false, ...(pageParam && { cursor: pageParam }) },
+        { genre: genreUuid, ...genreMusicQueryParams(selection), ...(artist && { artist: artist.uuid }), pageSize: CATALOGUE_PAGE_SIZE, withTotal: false, playableFirst: true, ...(pageParam && { cursor: pageParam }) },
       );
       const parsed = parseWithLog(SongPageSchema, response, "GenrePlaylistTracks");
       return { tracks: parsed.results, total: parsed.overallTotal, nextPage: parsed.next ? nextCursor(parsed.next) : null };
