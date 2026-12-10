@@ -187,7 +187,7 @@ export function GenrePlaylistTracks({
       ) : tracks.length === 0 ? (
         <p>—</p>
       ) : (
-        <ul className="mt-1 max-h-64 overflow-y-auto text-body [container-type:inline-size]" aria-label={`${genreName} ${trackNoun.plural}`}>
+        <ul className="mt-1 text-body [container-type:inline-size]" aria-label={`${genreName} ${trackNoun.plural}`}>
           {tracks.map((track, index) => {
             const label = track.artists?.length
               ? `${track.title} — ${track.artists.map((artist) => artist.name).join(", ")}`
