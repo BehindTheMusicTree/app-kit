@@ -123,7 +123,7 @@ export function GenreDetailExtras<O extends CriteriaOverview>({
         {renderSummary ? (
           renderSummary(overview)
         ) : (
-          <ClampedText key={genreUuid} className="text-body text-[var(--color-text)]">
+          <ClampedText key={genreUuid} className="text-prose text-[var(--color-text)]">
             {summary ?? "—"}
           </ClampedText>
         )}
