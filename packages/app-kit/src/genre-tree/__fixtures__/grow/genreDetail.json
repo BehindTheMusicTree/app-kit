@@ -16,6 +16,12 @@
       "degree": 1
     }
   ],
+  "ancestorEdges": [
+    {
+      "parentUuid": "4ffa77cd-6e4c-4001-8de4-0d52780b45fa",
+      "childUuid": "af8fe27a-68d1-4d51-82d7-d6241592674b"
+    }
+  ],
   "root": {
     "uuid": "4ffa77cd-6e4c-4001-8de4-0d52780b45fa",
     "name": "Disco/Funk (grouping)",

@@ -32,7 +32,7 @@ const playlist = {
 };
 const detail = {
   ...wikidataIdentity, summary: "Jazz", catalogue: counts, criteriaPlaylist: { ...identity, ...counts },
-  parent: null, root: wikidataIdentity, children: [], ascendants: [], side: "left",
+  parent: null, root: wikidataIdentity, children: [], ascendants: [], ancestorEdges: [], side: "left",
   essentialSongs: [], tracksCount: 0, createdOn: "2026-01-01T00:00:00Z", updatedOn: null,
 };
 
@@ -40,6 +40,12 @@ describe("reference genre contracts", () => {
   it("preserves distinct catalogue and playlist summaries on tree and detail responses", () => {
     expect(ReferenceGenreDetailedSchema.parse(detail).criteriaPlaylist).toMatchObject(counts);
     expect(ReferenceGenrePlaylistSchema.parse([playlist])[0]).toMatchObject({ ...counts, catalogue: counts });
+  });
+
+  it("distinguishes an explicit root from missing or malformed ancestry", () => {
+    expect(ReferenceGenreDetailedSchema.parse(detail).ancestorEdges).toEqual([]);
+    expect(ReferenceGenreDetailedSchema.safeParse({ ...detail, ancestorEdges: undefined }).success).toBe(false);
+    expect(ReferenceGenreDetailedSchema.safeParse({ ...detail, ancestorEdges: [{ parentUuid: identity.uuid }] }).success).toBe(false);
   });
 
   it("rejects inconsistent catalogue and playlist counts", () => {
@@ -94,8 +100,14 @@ describe("grow-api generated roots accept the captured responses", () => {
 });
 
 describe("refined reference schemas accept the captured responses", () => {
+  it("preserves the direct edge in the reference detail fixture", () => {
+    const genre = fixture("genreDetail");
+    expect(ReferenceGenreDetailedSchema.parse(genre).ancestorEdges).toEqual([
+      { parentUuid: genre.parent.uuid, childUuid: genre.uuid },
+    ]);
+  });
+
   it.each([
-    ["genreDetail", ReferenceGenreDetailedSchema],
     ["tree", ReferenceGenrePlaylistSchema],
     ["artistDetail", ReferenceArtistSchema],
     ["artistCounts", ReferenceArtistGenreCountsSchema],
@@ -103,6 +115,36 @@ describe("refined reference schemas accept the captured responses", () => {
   ])("%s", (name, schema) => {
     const result = schema.safeParse(fixture(name));
     expect(result.error?.issues ?? []).toEqual([]);
+  });
+});
+
+describe("reference ancestry graph invariants", () => {
+  const genre = fixture("genreDetail");
+  const ancestor = (uuid: string, degree: number) => ({ ascendant: { uuid, name: uuid }, degree });
+
+  it("accepts a shared ancestor reached by two branches", () => {
+    const left = "10000000-0000-4000-8000-000000000001";
+    const right = "10000000-0000-4000-8000-000000000002";
+    const root = "10000000-0000-4000-8000-000000000003";
+    const diamond = {
+      ...genre,
+      ascendants: [ancestor(left, 1), ancestor(right, 1), ancestor(root, 2)],
+      ancestorEdges: [
+        { parentUuid: left, childUuid: genre.uuid }, { parentUuid: right, childUuid: genre.uuid },
+        { parentUuid: root, childUuid: left }, { parentUuid: root, childUuid: right },
+      ],
+    };
+    expect(ReferenceGenreDetailedSchema.safeParse(diamond).success).toBe(true);
+  });
+
+  it.each([
+    ["an ascendant without an edge", { ancestorEdges: [] }],
+    ["an edge to a genre outside the ancestry", { ancestorEdges: [...genre.ancestorEdges, { parentUuid: identity.uuid, childUuid: genre.uuid }] }],
+    ["a cycle", { ancestorEdges: [...genre.ancestorEdges, { parentUuid: genre.uuid, childUuid: genre.parent.uuid }] }],
+    ["a repeated ascendant", { ascendants: [...genre.ascendants, ...genre.ascendants] }],
+    ["the genre listed as its own ascendant", { ascendants: [...genre.ascendants, ancestor(genre.uuid, 2)] }],
+  ])("rejects %s", (_name, override) => {
+    expect(ReferenceGenreDetailedSchema.safeParse({ ...genre, ...override }).success).toBe(false);
   });
 });
 

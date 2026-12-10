@@ -85,7 +85,7 @@ export function useFetchGenreDetail<D extends GenreDetail = GenreDetail>(
   // Disabled queries never run queryFn, so the empty placeholder is only a stable cache key.
   const genreUuid = validUuid ?? ("" as GenreUuid);
   const { data, error, isPending } = useQueryWithParse({
-    queryKey: scope === "reference" ? [...queryKeys.detail(genreUuid), getBackendBaseUrl(), "genreMusicV1"] : queryKeys.detail(genreUuid),
+    queryKey: scope === "reference" ? [...queryKeys.detail(genreUuid), getBackendBaseUrl(), "ancestorEdgesV1"] : queryKeys.detail(genreUuid),
     queryFn: () => fetch(endpoints.detail(genreUuid), true, scope === "me"),
     schema,
     context: "useFetchGenreDetail",

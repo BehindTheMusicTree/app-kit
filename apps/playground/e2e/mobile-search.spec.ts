@@ -20,7 +20,7 @@ const tree = [{
 ReferenceGenrePlaylistSchema.parse(tree);
 const detail = {
   ...genre, wikidataId: null, summary: "Jazz summary.", parent: null, root: { ...genre, wikidataId: null },
-  children: [], ascendants: [], catalogue: counts,
+  children: [], ascendants: [], ancestorEdges: [], catalogue: counts,
   criteriaPlaylist: { ...playlist, ...counts }, essentialSongs: [], side: null,
   tracksCount: 1, createdOn: "2026-01-01T00:00:00Z", updatedOn: null,
 };

@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance } fr
 import { screen, fireEvent, act, cleanup, waitFor, within } from "@testing-library/react";
 import { render } from "../test-utils";
 import { z } from "zod";
-import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
+import { makeGenrePlaylistUuid, makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
 import { SHEET_VIEWPORT_QUERY } from "@behindthemusictree/ui";
 import ChangeParentPopup from "./ChangeParentPopup";
 
@@ -99,14 +99,17 @@ vi.mock("./artist/ArtistSongs", () => ({ default: () => <p>Songs list</p> }));
 
 vi.mock("../../../app-kit/src/genre-tree/useGenre", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useFetchGenreDetail: (id: string | null) => {
+  useFetchGenreDetail: (id: string | null, scope: "me" | "reference") => {
     const playlists = useListFullGenrePlaylistsMock().data ?? [];
     const playlist = playlists.find((p: { criteria?: { uuid: string } }) => p.criteria?.uuid === id);
     if (!playlist) return { status: "not-found" };
     const parent = playlists.find((p: { uuid: string }) => p.uuid === playlist.parent?.uuid);
     return { status: "success", genre: { uuid: id, name: playlist.name, root: { uuid: makeGenreUuid("root"), name: "Root", wikidataId: "Q1" },
       parent: parent?.criteria ?? null, children: playlists.filter((p: { parent?: { uuid: string } }) => p.parent?.uuid === playlist.uuid).map((p: { criteria: unknown }) => p.criteria).filter(Boolean),
-      ascendants: parent ? [{ degree: 1, ascendant: parent.criteria }] : [], criteriaPlaylist: playlist, catalogue: playlist.catalogue, tracksCount: playlist.tracksCount,
+      ascendants: parent ? [{ degree: 1, ascendant: parent.criteria }] : [],
+      ...(scope === "reference" && { ancestorEdges: parent ? [{ parentUuid: parent.criteria.uuid, childUuid: id }] : [] }),
+      criteriaPlaylist: { ...playlist, uuid: scope === "reference" ? makeGenrePlaylistUuid(playlist.uuid) : playlist.uuid },
+      catalogue: playlist.catalogue, tracksCount: playlist.tracksCount,
     } };
   },
   useFetchGenreOverview: (id: string | null) => useFetchGenreOverviewMock(id),
@@ -1008,12 +1011,13 @@ describe("GenreTreeView", () => {
       expect(sectionOrder()).toEqual(["Summary", "Family", "Essential tracks"]);
     });
 
-    it("places Ancestors right after Family for a genre with an ancestor", () => {
+    it.each(["me", "reference"] as const)("places Ancestors after Family or in the aside for %s", (scope) => {
       useListFullGenrePlaylistsMock.mockReturnValue({
         data: [popRoot, 
           makePlaylist({ uuid: "gp1", criteria: { uuid: makeGenreUuid("c1"), name: "Jazz" } }),
           makePlaylist({
             uuid: "gp4",
+            name: "Bebop",
             root: { uuid: "gp1" },
             parent: { uuid: "gp1" },
             criteria: { uuid: makeGenreUuid("c4"), name: "Bebop" },
@@ -1022,14 +1026,30 @@ describe("GenreTreeView", () => {
         isPending: false,
       });
       mockOverview({ c4: { summary: "Fast jazz", essentialSongs: [] } });
-      renderView();
-      selectGenre("gp4");
+      const onSelectedGenreUuidChange = vi.fn();
+      vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+      try {
+        renderView({ scope, onSelectedGenreUuidChange });
+        selectGenre("gp4");
 
-      expect(sectionOrder()).toEqual(["Summary", "Family", "Ancestors", "Essential tracks"]);
-      fireEvent.click(screen.getByRole("button", { name: "Extend panel" }));
-      expect(sectionOrder()).toEqual(["Ancestors", "Summary", "Family", "Essential tracks"]);
-      fireEvent.click(screen.getByRole("button", { name: "Shrink panel" }));
-      expect(sectionOrder()).toEqual(["Summary", "Family", "Ancestors", "Essential tracks"]);
+        expect(sectionOrder()).toEqual(["Summary", "Family", "Ancestors", "Essential tracks"]);
+        fireEvent.click(screen.getByRole("button", { name: "Extend panel" }));
+        expect(sectionOrder()).toEqual(["Ancestors", "Summary", "Family", "Essential tracks"]);
+        fireEvent.click(screen.getByRole("button", { name: "Shrink panel" }));
+        expect(sectionOrder()).toEqual(["Summary", "Family", "Ancestors", "Essential tracks"]);
+        if (scope === "reference") {
+          const graph = within(screen.getByRole("list", { name: "Genre ancestry" }));
+          expect(graph.getByText("Bebop")).toHaveAccessibleDescription("Parents: Jazz");
+          const jazz = graph.getByRole("button", { name: "Jazz" });
+          expect(jazz).toHaveStyle({ background: "#336699", color: "#ffffff" });
+          fireEvent.click(jazz);
+          expect(onSelectedGenreUuidChange).toHaveBeenLastCalledWith(makeGenreUuid("c1"));
+        } else {
+          expect(screen.queryByRole("list", { name: "Genre ancestry" })).not.toBeInTheDocument();
+        }
+      } finally {
+        vi.unstubAllGlobals();
+      }
     });
 
     it("shows Family after the Summary skeleton while the overview loads", () => {
