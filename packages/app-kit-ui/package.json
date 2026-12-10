@@ -1,6 +1,6 @@
 {
   "name": "@behindthemusictree/app-kit-ui",
-  "version": "47.0.1",
+  "version": "47.1.0",
   "description": "Styled BehindTheMusicTree React components (popups, auth callback, genre tree) built on the headless @behindthemusictree/app-kit",
   "repository": {
     "type": "git",
@@ -48,7 +48,7 @@
   },
   "peerDependencies": {
     "@behindthemusictree/app-kit": "workspace:^",
-    "@behindthemusictree/ui": "^0.28.3",
+    "@behindthemusictree/ui": "^0.29.0",
     "@tanstack/react-query": ">=5.0.0",
     "next": ">=14.0.0",
     "react": ">=18.0.0",
