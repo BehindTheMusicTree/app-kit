@@ -3,6 +3,17 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [47.0.0](https://github.com/BehindTheMusicTree/app-kit/compare/v46.0.0...v47.0.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **genre-tree:** render direct reference ancestry ([#626](https://github.com/BehindTheMusicTree/app-kit/issues/626))
+
+### Features
+
+* **genre-tree:** render direct reference ancestry ([#626](https://github.com/BehindTheMusicTree/app-kit/issues/626)) ([238a23d](https://github.com/BehindTheMusicTree/app-kit/commit/238a23d18d2ce584d649f3954f2f2e1b27756987))
+
 ## [46.0.0](https://github.com/BehindTheMusicTree/app-kit/compare/v45.1.0...v46.0.0) (2026-12-09)
 
 
