@@ -5,7 +5,8 @@ import { PaginatedResponseSchema } from "../../../transport/lib/paginated-respon
 export const makeTrackPlaylistRelSchema = <T extends z.ZodTypeAny>(trackSchema: T) =>
   z.object({
     track: trackSchema,
-    position: z.number().min(0),
+    // null for playlists without a play order (genre playlists are ordered by track id).
+    position: z.number().int().min(1).nullable(),
   });
 
 export type TrackPlaylistRel<T extends z.ZodTypeAny> = z.infer<ReturnType<typeof makeTrackPlaylistRelSchema<T>>>;
