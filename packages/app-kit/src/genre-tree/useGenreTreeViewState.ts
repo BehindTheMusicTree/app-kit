@@ -8,19 +8,13 @@ import { GenreUuid } from "./schemas/ids";
 import { CriteriaOverview } from "./schemas/criteria/overview";
 import { usePrefetchGenreOverview } from "./useGenre";
 import { useVisibleGenrePlaylists } from "./useVisibleGenrePlaylists";
-import { getGenrePlaylistsGroupedByRoot, hasMainstreamPopRoot } from "./lib/genre-playlist-helpers";
-
-export type GenreViewMode = "stacked" | "wheel" | "pop-core" | "outline";
+import { hasMainstreamPopRoot } from "./lib/genre-playlist-helpers";
 
 const HOVER_PREFETCH_DELAY_MS = 100;
-
-const needsPopCore = (mode: GenreViewMode) => mode === "pop-core" || mode === "outline";
 
 export interface UseGenreTreeViewStateOptions<O extends CriteriaOverview = CriteriaOverview> {
   scope: Scope;
   getBackendBaseUrl: () => string;
-  /** Controlled view mode; when provided the hook never changes it. */
-  viewMode?: GenreViewMode;
   /** Projects this artist onto the tree (see `useVisibleGenrePlaylists`). */
   artistUuid?: string | null;
   /**
@@ -43,9 +37,8 @@ export interface UseGenreTreeViewStateResult {
   /** The open artist's footprint; undefined without an artist. Nodes outside it are rendered muted. */
   focusUuids: ReadonlySet<string> | undefined;
   genrePlaylistByNodeId: Map<string, CriteriaPlaylistSimple>;
-  /** Playlists the current view mode may show: unaccepted roots and, outside stacked/outline, criteria-less playlists are hidden. */
+  /** Playlists the tree may show: unaccepted roots and criteria-less playlists are hidden. */
   visibleGenrePlaylists: CriteriaPlaylistSimple[];
-  groupedGenrePlaylistsByRoot: Record<string, CriteriaPlaylistSimple[]>;
   selectedGenreUuid: string | null;
   selectedNodeId: string | null;
   selectGenre: (genreUuid: GenreUuid | null) => void;
@@ -53,10 +46,7 @@ export interface UseGenreTreeViewStateResult {
   selectNode: (node: { id: string } | null) => void;
   selectGenrePlaylist: (genrePlaylist: CriteriaPlaylistSimple) => void;
   clearSelection: () => void;
-  /** The effective view mode: falls back to "wheel" when a pop-core-based mode has no "Mainstream Pop" root. */
-  viewMode: GenreViewMode;
-  isViewModeControlled: boolean;
-  setViewMode: (mode: GenreViewMode) => void;
+  /** False when the tree has no root named "Mainstream Pop"; the tree then cannot be rendered. */
   canShowPopCore: boolean;
   allowWheelRotation: boolean;
   toggleWheelRotation: () => void;
@@ -68,13 +58,11 @@ export interface UseGenreTreeViewStateResult {
 export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverview>({
   scope,
   getBackendBaseUrl,
-  viewMode: controlledViewMode,
   artistUuid,
   selectedGenreUuid: controlledSelectedGenreUuid,
   onSelectedGenreUuidChange,
   criteriaOverviewSchema,
 }: UseGenreTreeViewStateOptions<O>): UseGenreTreeViewStateResult {
-  const [internalViewMode, setInternalViewMode] = useState<GenreViewMode>("pop-core");
   const [allowWheelRotation, setAllowWheelRotation] = useState(false);
   const [internalSelectedGenreUuid, setInternalSelectedGenreUuid] = useState<GenreUuid | null>(null);
 
@@ -130,8 +118,6 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
     [genrePlaylistByNodeId, prefetchGenreOverview],
   );
 
-  const groupedGenrePlaylistsByRoot = useMemo(() => getGenrePlaylistsGroupedByRoot(genrePlaylists), [genrePlaylists]);
-
   const canShowPopCore = useMemo(
     () =>
       hasMainstreamPopRoot(
@@ -143,28 +129,13 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
     [genrePlaylists],
   );
 
-  useEffect(() => {
-    if (!isLoading && !isError && needsPopCore(internalViewMode) && !canShowPopCore) {
-      setInternalViewMode("wheel");
-    }
-  }, [isLoading, isError, canShowPopCore, internalViewMode]);
-
-  // Mirrors the effect above, but applied synchronously in the render path: the effect alone
-  // can't stop a "pop-core" render from mounting the pop-core wheel on data with no "Mainstream
-  // Pop" root, since effects only run after that render already committed — and that component
-  // throws on mount when the root is missing, so the fallback would fire too late.
-  const selectedViewMode = controlledViewMode ?? internalViewMode;
-  const viewMode = needsPopCore(selectedViewMode) && !canShowPopCore ? "wheel" : selectedViewMode;
-
-  // Unaccepted roots (and their subtrees) stay hidden until an admin accepts them; only the
-  // stacked view shows everything. The wheels also have no place for criteria-less playlists
-  // (Genreless), which outline lists apart.
+  // Unaccepted roots (and their subtrees) stay hidden until an admin accepts them. The tree has no
+  // place for criteria-less playlists (Genreless).
   const visibleGenrePlaylists = useMemo(() => {
-    if (viewMode === "stacked") return genrePlaylists;
     const unacceptedRootUuids = new Set(genrePlaylists.filter((gp) => gp.isUnacceptedRoot).map((gp) => gp.uuid));
     const accepted = genrePlaylists.filter((gp) => !gp.isUnacceptedRoot && !unacceptedRootUuids.has(gp.root.uuid));
-    return viewMode === "outline" ? accepted : accepted.filter((gp) => gp.criteria);
-  }, [genrePlaylists, viewMode]);
+    return accepted.filter((gp) => gp.criteria);
+  }, [genrePlaylists]);
 
   return {
     isLoading,
@@ -175,7 +146,6 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
     focusUuids,
     genrePlaylistByNodeId,
     visibleGenrePlaylists,
-    groupedGenrePlaylistsByRoot,
     selectedGenreUuid,
     selectGenre,
     selectedNodeId,
@@ -183,9 +153,6 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
     selectNode,
     selectGenrePlaylist,
     clearSelection,
-    viewMode,
-    isViewModeControlled: controlledViewMode !== undefined,
-    setViewMode: setInternalViewMode,
     canShowPopCore,
     allowWheelRotation,
     toggleWheelRotation: () => setAllowWheelRotation((prev) => !prev),

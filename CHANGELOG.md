@@ -3,6 +3,56 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [46.0.0](https://github.com/BehindTheMusicTree/app-kit/compare/v45.1.0...v46.0.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove the stacked, wheel and outline genre tree views ([#646](https://github.com/BehindTheMusicTree/app-kit/issues/646))
+
+### Features
+
+* remove the stacked, wheel and outline genre tree views ([#646](https://github.com/BehindTheMusicTree/app-kit/issues/646)) ([517f199](https://github.com/BehindTheMusicTree/app-kit/commit/517f199e988996660de0ee9b256cc39829c932c4))
+
+## [45.1.0](https://github.com/BehindTheMusicTree/app-kit/compare/v45.0.0...v45.1.0) (2026-12-09)
+
+
+### Features
+
+* **genre-tree:** list playable songs first with playableFirst ([#641](https://github.com/BehindTheMusicTree/app-kit/issues/641)) ([c5e61dc](https://github.com/BehindTheMusicTree/app-kit/commit/c5e61dccf07974b132445ed6aa0c78c0cc1b2e1d))
+
+## [45.0.0](https://github.com/BehindTheMusicTree/app-kit/compare/v44.3.0...v45.0.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* **genre-tree:** keep the selected panel name out of the mobile search ([#634](https://github.com/BehindTheMusicTree/app-kit/issues/634))
+
+### Features
+
+* **genre-tree:** keep the selected panel name out of the mobile search ([#634](https://github.com/BehindTheMusicTree/app-kit/issues/634)) ([c1c34d0](https://github.com/BehindTheMusicTree/app-kit/commit/c1c34d072de57530a7c5e1372fa357e1b75b6eff))
+
+## [44.3.0](https://github.com/BehindTheMusicTree/app-kit/compare/v44.2.0...v44.3.0) (2026-12-08)
+
+
+### Features
+
+* **app-kit-ui:** add close button to mini and compact players ([#631](https://github.com/BehindTheMusicTree/app-kit/issues/631)) ([28e6557](https://github.com/BehindTheMusicTree/app-kit/commit/28e655701839a9eaa01dd2b9dbc32974b19d87f8))
+
+## [44.2.0](https://github.com/BehindTheMusicTree/app-kit/compare/v44.1.1...v44.2.0) (2026-12-08)
+
+
+### Features
+
+* **app-kit-ui:** add mobile mini, compact and expanded players ([#629](https://github.com/BehindTheMusicTree/app-kit/issues/629)) ([535db57](https://github.com/BehindTheMusicTree/app-kit/commit/535db57117f23122131c89de7e7fdff4b769c21e))
+
+## [44.1.1](https://github.com/BehindTheMusicTree/app-kit/compare/v44.1.0...v44.1.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump genre-tree-view to 10.2.1 ([7687e6c](https://github.com/BehindTheMusicTree/app-kit/commit/7687e6cac50aeda51c1235ab685e6b3bbcc7e561))
+
 ## [44.1.0](https://github.com/BehindTheMusicTree/app-kit/compare/v44.0.4...v44.1.0) (2026-12-05)
 
 

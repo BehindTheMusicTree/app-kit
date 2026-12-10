@@ -98,11 +98,11 @@ vi.mock("../../../app-kit/src/genre-tree/useGenre", async (importOriginal) => ({
   useUpdateGenre: () => ({ mutate: updateGenreMock }),
 }));
 
-vi.mock("./playlist-tree/TreeWheel", async (importOriginal) => {
-  const { default: TreeWheel } = await importOriginal<typeof import("./playlist-tree/TreeWheel")>();
+vi.mock("./playlist-tree/TreeWheelRadialPopCore", async (importOriginal) => {
+  const { default: TreeWheelRadialPopCore } = await importOriginal<typeof import("./playlist-tree/TreeWheelRadialPopCore")>();
   return {
-    default: (props: ComponentProps<typeof TreeWheel>) => (
-      <Profiler id="tree" onRender={treeCommit}><TreeWheel {...props} /></Profiler>
+    default: (props: ComponentProps<typeof TreeWheelRadialPopCore>) => (
+      <Profiler id="tree" onRender={treeCommit}><TreeWheelRadialPopCore {...props} /></Profiler>
     ),
   };
 });
@@ -165,7 +165,7 @@ function overview(id: string, withImage = true): CriteriaOverview {
 }
 
 const coverProps = {
-  scope: "reference" as const, viewMode: "wheel" as const, artistSearch: false as const, songSearch: false,
+  scope: "reference" as const, artistSearch: false as const, songSearch: false,
   handleGenreCreationAction: vi.fn(), handleGenreRenameAction: vi.fn(), getBackendBaseUrl,
 };
 
@@ -196,26 +196,27 @@ describe("GenreTreeView with the real renderer", () => {
   afterEach(() => { cleanup(); queryClient.clear(); localStorage.clear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
   it("keeps the controlled selection and search in agreement", async () => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, toJSON() {} });
     const onSelectedGenreUuidChange = vi.fn();
-    const props = { scope: "me" as const, viewMode: "wheel" as const, artistSearch: false as const, songSearch: false, handleGenreCreationAction: vi.fn(), handleGenreRenameAction: vi.fn(), getBackendBaseUrl, onSelectedGenreUuidChange };
+    const props = { scope: "me" as const, artistSearch: false as const, songSearch: false, handleGenreCreationAction: vi.fn(), handleGenreRenameAction: vi.fn(), getBackendBaseUrl, onSelectedGenreUuidChange };
     const view = render(<GenreTreeView {...props} selectedGenreUuid={null} />);
-    const node = await screen.findByText("Mainstream Pop");
-    fireEvent.click(node);
-    expect(onSelectedGenreUuidChange).toHaveBeenCalledWith(makeGenreUuid("pop-criteria"));
+    await waitFor(() => expect(view.container.querySelector("#group-rock")).toBeInTheDocument());
+    fireEvent.click(view.container.querySelector("#group-rock")!);
+    await waitFor(() => expect(onSelectedGenreUuidChange).toHaveBeenCalledWith(makeGenreUuid("rock-criteria")));
     expect(screen.getByRole("combobox", { name: "Search a genre" })).toHaveValue("");
     expect(screen.queryByRole("complementary", { name: /.+/ })).not.toBeInTheDocument();
-    view.rerender(<GenreTreeView {...props} selectedGenreUuid={makeGenreUuid("pop-criteria")} />);
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Search a genre" })).toHaveValue("Mainstream Pop"));
+    view.rerender(<GenreTreeView {...props} selectedGenreUuid={makeGenreUuid("rock-criteria")} />);
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Search a genre" })).toHaveValue("Rock"));
     await waitFor(() => expect(screen.queryByRole("complementary", { name: /.+/ })).toBeInTheDocument());
     view.rerender(<GenreTreeView {...props} selectedGenreUuid={null} />);
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Search a genre" })).toHaveValue(""));
     expect(screen.queryByRole("complementary", { name: /.+/ })).not.toBeInTheDocument();
   });
-  it.each(["wheel", "pop-core"] as const)("restores mounted %s silently and accepts a later selection", async (viewMode) => {
+  it("restores the mounted tree silently and accepts a later selection", async () => {
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, toJSON() {} });
     const onViewportChange = vi.fn();
     const onSelectedGenreUuidChange = vi.fn();
-    const props = { scope: "me" as const, viewMode, artistSearch: false as const, songSearch: false, handleGenreCreationAction: vi.fn(), handleGenreRenameAction: vi.fn(), getBackendBaseUrl, onSelectedGenreUuidChange, onViewportChange, focusGenreUuid: null, onFocusGenreChange: vi.fn() };
+    const props = { scope: "me" as const, artistSearch: false as const, songSearch: false, handleGenreCreationAction: vi.fn(), handleGenreRenameAction: vi.fn(), getBackendBaseUrl, onSelectedGenreUuidChange, onViewportChange, focusGenreUuid: null, onFocusGenreChange: vi.fn() };
     const view = render(<GenreTreeView {...props} selectedGenreUuid={null} />);
     const viewport = view.container.querySelector(".gtv-wheel-container")!;
     const stage = viewport.querySelector<HTMLElement>(":scope > div[style*='transform']")!;

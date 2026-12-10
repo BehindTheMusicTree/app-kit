@@ -68,6 +68,6 @@ describe("genre-tree barrel", () => {
     expect(genreTree.FORM_RATING_NULL_VALUE).toBe(-1);
     expect(genreTree.formatTime).toBeTypeOf("function");
     expect(genreTree.capitalizeFirstLetter).toBeTypeOf("function");
-    expect(genreTree.getGenrePlaylistsGroupedByRoot).toBeTypeOf("function");
+    expect(genreTree.hasMainstreamPopRoot).toBeTypeOf("function");
   });
 });

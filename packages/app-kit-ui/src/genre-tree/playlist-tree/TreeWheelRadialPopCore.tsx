@@ -4,7 +4,6 @@ import { genrePlaylistTrackCount } from "@behindthemusictree/app-kit/genre-tree"
 
 import { useCallback, useMemo, type ReactNode } from "react";
 import {
-  GenreTreeOutline,
   GenreTreeWheelRadialPopCore,
   type GenreTreeViewport,
   type GenreTreeProps,
@@ -25,7 +24,7 @@ import { useGenrePlaylistPlayback, type GenrePlaylistPlayback } from "./useGenre
 import type { GenreTreeSizeMetric } from "./size-metric";
 import { toTreeNodes } from "./toTreeNodes";
 
-/** Pop-core focus is controlled-only: pass both props or neither. Ignored in outline mode. */
+/** Pop-core focus is controlled-only: pass both props or neither. */
 export type GenreFocusProps =
   | { focusGenreUuid?: undefined; onFocusGenreChange?: undefined }
   | {
@@ -61,11 +60,8 @@ export type GenrePlaylistTreeWheelRadialPopCoreProps<T extends TrackBase> = {
   sizeMetric?: GenreTreeSizeMetric;
   /** Rendered in the floating controls, beside the zoom buttons. */
   floatingControlsLeading?: ReactNode;
-  /** Shows the tree's busy indicator while the data behind it is changing; ignored in outline mode. */
+  /** Shows the tree's busy indicator while the data behind it is changing. */
   busy?: boolean;
-  /** When true, renders the same forest as GenreTreeOutline's nested-list text view instead of
-   * the radial wheel. Defaults to false. */
-  outline?: boolean;
   /** Mount-only seed for the pan/zoom, replacing the initial fit. */
   defaultViewport?: GenreTreeViewport;
   /** Runtime viewport restoration request. */
@@ -98,7 +94,6 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
     sizeMetric = "songs",
     floatingControlsLeading,
     busy,
-    outline = false,
     defaultViewport,
     viewportRestore,
     onViewportChange,
@@ -176,9 +171,7 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
     ...hostPanel,
   };
 
-  return outline ? (
-    <GenreTreeOutline {...treeProps} />
-  ) : (
+  return (
     <GenreTreeWheelRadialPopCore
       {...treeProps}
       allowWheelRotation={allowWheelRotation}

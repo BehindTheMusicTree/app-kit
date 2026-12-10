@@ -62,6 +62,7 @@ describe("ArtistSongs", () => {
       artist: ARTIST.uuid,
       ordering: "title",
       page: 1,
+      playableFirst: true,
     });
 
     fireEvent.click(screen.getByRole("button", { name: "2" }));
@@ -90,6 +91,7 @@ describe("ArtistSongs", () => {
       artist: ARTIST.uuid,
       ordering: "-albumYear",
       page: 1,
+      playableFirst: true,
     });
 
     playNewTrackListMock.mockClear();

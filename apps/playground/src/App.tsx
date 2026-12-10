@@ -53,16 +53,8 @@ function useLoadTrack(): (trackId: string) => Promise<PlayerTrack> {
   );
 }
 
-const VIEW_MODES = [
-  { mode: "pop-core", label: "Pop/Core" },
-  { mode: "wheel", label: "Wheel" },
-  { mode: "stacked", label: "Stacked" },
-  { mode: "outline", label: "Outline" },
-] as const;
-
 function ReferenceGenreTree() {
   const { showPopup, hidePopup } = usePopup();
-  const [viewMode, setViewMode] = useState<(typeof VIEW_MODES)[number]["mode"]>("pop-core");
   const [allowWheelRotation, setAllowWheelRotation] = useState(false);
   const [focusGenreUuid, setFocusGenreUuid] = useState<string | null>(null);
   const [selectedGenreUuid, setSelectedGenreUuid] = useState<GenreUuid | null>(
@@ -133,21 +125,14 @@ function ReferenceGenreTree() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 flex-wrap items-center gap-1 mb-2" role="group" aria-label="Tree view mode">
-        {VIEW_MODES.map(({ mode, label }) => (
-          <Button key={mode} variant={viewMode === mode ? "default" : "outline"} size="sm" onClick={() => setViewMode(mode)}>
-            {label}
-          </Button>
-        ))}
-        {viewMode !== "stacked" && viewMode !== "outline" && (
-          <Button
-            variant={allowWheelRotation ? "default" : "outline"}
-            size="sm"
-            onClick={() => setAllowWheelRotation((allowed) => !allowed)}
-          >
-            Rotation
-          </Button>
-        )}
+      <div className="flex shrink-0 flex-wrap items-center gap-1 mb-2">
+        <Button
+          variant={allowWheelRotation ? "default" : "outline"}
+          size="sm"
+          onClick={() => setAllowWheelRotation((allowed) => !allowed)}
+        >
+          Rotation
+        </Button>
         <Button size="sm" onClick={() => showCriteriaCreationPopup(null)}>
           Add root
         </Button>
@@ -166,18 +151,7 @@ function ReferenceGenreTree() {
             </Button>
           }
           searchFullWidthBreakpoint="sm"
-          viewMode={viewMode}
           allowWheelRotation={allowWheelRotation}
-          floatingControlsLeading={
-            <Button
-              size="sm"
-              variant="outline"
-              aria-label={viewMode === "outline" ? "Show wheel view" : "Show outline view"}
-              onClick={() => setViewMode(viewMode === "outline" ? "pop-core" : "outline")}
-            >
-              {viewMode === "outline" ? "◉" : "☰"}
-            </Button>
-          }
           showAddRoot={false}
           focusGenreUuid={focusGenreUuid}
           onFocusGenreChange={setFocusGenreUuid}

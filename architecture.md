@@ -91,14 +91,12 @@ paging lazily through `loadMore` like the genre-playlist origin.
 Adding a module: export it from the module's own barrel **and** `src/index.ts`, then add a
 matching entry to `tsup.config.ts` and the `exports` map in `packages/app-kit/package.json`.
 
-`app-kit-ui`'s Wheel and Pop/Core rendering (`GenreTreeWheelRadial`, `GenreTreeWheelRadialPopCore`)
-is built on `@behindthemusictree/genre-tree-view`, a separately published, presentational D3 tree
+`app-kit-ui`'s Pop/Core rendering (`GenreTreeWheelRadialPopCore`) is built on `@behindthemusictree/genre-tree-view`, a separately published, presentational D3 tree
 component maintained in its own repo. Its version is pinned once in the `pnpm-workspace.yaml`
 catalog and consumed by `app-kit-ui` as `catalog:` — bump it there (not per-package) to pick up releases.
-`GenreTreeView` forwards runtime viewport restoration to graphical renderers; in stacked mode only
-the root containing the resolved selected genre receives it. Hosts provide a fresh revision for each
-navigation and update focus, selection, and restoration together. Restoration is silent and user
-interaction supersedes a pending request; outline ignores it.
+`GenreTreeView` forwards runtime viewport restoration to the Pop/Core renderer. Hosts provide a fresh
+revision for each navigation and update focus, selection, and restoration together. Restoration is
+silent and user interaction supersedes a pending request.
 
 `createNameIndex` prepares folded names and trigrams once per immutable collection.
 `rankNameIndex` preserves `rankByName` ordering and supports a bounded result count.
@@ -113,7 +111,8 @@ therefore rerender it. Focus enables lazy data loading for the lifetime of the s
 `GenreTreeView.searchTrailingAction` puts a host action inside the search below `md`
 (768px). In regions placement it also moves mobile search to the top inset, respecting
 `safe-area-inset-top`. An expanded mobile sheet reserves its resize handle above the
-search so the handle remains reachable. `searchFullWidthBreakpoint` defaults to `"md"`; use `"sm"` to
+search so the handle remains reachable. Below `md` the selected panel's name and its Close control move from the
+search field to the panel header, so the search field stays empty. `searchFullWidthBreakpoint` defaults to `"md"`; use `"sm"` to
 fill the available width only below 640px and keep a compact search at 640–767px.
 `GenreSearch` exposes the same controls as `trailingAction`, `trailingActionBreakpoint`
 and `fullWidthBreakpoint`; `SearchBox` forwards the action and its breakpoint to

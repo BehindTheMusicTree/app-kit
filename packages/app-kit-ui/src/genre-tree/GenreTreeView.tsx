@@ -5,7 +5,7 @@ import { useIsMutating } from "@tanstack/react-query";
 import { z } from "zod";
 import { Plus } from "lucide-react";
 import { Maximize2, Minimize2 } from "lucide-react";
-import { IconTextButton, IconButton, Button, SegmentedControl, useObscuredInset } from "@behindthemusictree/ui";
+import { IconTextButton, IconButton, Button, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
 
 import {
   GenreTreeWheelSkeleton,
@@ -15,7 +15,6 @@ import {
 import type {
   GenreTreeAction,
   GenreTreeNode,
-  GenreTreeViewMode,
   GenreTreeViewport,
   GenreTreeProps,
   GenreNodeStyleResolver,
@@ -41,8 +40,6 @@ import { toTreeNodes } from "./playlist-tree/toTreeNodes";
 import { toGenreNodeStyles } from "./playlist-tree/toGenreNodeStyles";
 import type { RenderArtistLink, RenderPlaceLink } from "@behindthemusictree/app-kit/genre-tree";
 
-import GenrePlaylistTreePerRoot from "./playlist-tree/TreePerRoot";
-import GenrePlaylistTreeWheel from "./playlist-tree/TreeWheel";
 import GenrePlaylistTreeWheelRadialPopCore, { type GenreFocusProps } from "./playlist-tree/TreeWheelRadialPopCore";
 import { GenreTreeWheelHandoff } from "./GenreTreeWheelHandoff";
 import { GenreTreeSearch, type GenreSearchGroupsProps } from "./GenreTreeSearch";
@@ -56,10 +53,7 @@ import { hasViewsCount, type GenreTreeSizeMetric } from "./playlist-tree/size-me
 import { useGenrePlaylistPlayback, type GenrePlaylistPlayback } from "./playlist-tree/useGenrePlaylistPlayback";
 import type { GetGenreTreeShareUrl, GenreTreeShareTarget } from "./share";
 
-export type {
-  FocusChangeReason,
-  GenreTreeViewMode,
-} from "@behindthemusictree/genre-tree-view";
+export type { FocusChangeReason } from "@behindthemusictree/genre-tree-view";
 export type { GenreFocusProps } from "./playlist-tree/TreeWheelRadialPopCore";
 
 /** Artists are searched by default; picking one opens its panel (see `artistUuid`). */
@@ -73,7 +67,7 @@ export type ArtistSearchProps =
       artistSearchBaseUrl?: () => string;
     };
 
-const NO_POP_ROOT_TITLE = "This genre tree has no 'Mainstream Pop' root yet";
+const NO_POP_ROOT_MESSAGE = "This genre tree has no 'Mainstream Pop' root yet.";
 
 export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = {
   scope: Scope;
@@ -85,8 +79,6 @@ export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = 
   /** Called after the Parent popup moved a genre; `from` and `to` are genre (criteria) uuids, `from` null for a root genre, `to` null when the genre was made a root. */
   onParentChanged?: (change: ParentChange) => void;
   additionalActions?: (node: GenreTreeNode) => GenreTreeAction[];
-  /** Controlled view mode. When provided, the internal Stacked/Wheel toggle is not rendered — the consumer owns that UI. */
-  viewMode?: GenreTreeViewMode;
   /**
    * Selected genre entity, including genres outside the rendered tree. A raw URL value is accepted as is:
    * one that names no genre opens a "not found" panel.
@@ -94,13 +86,12 @@ export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = 
   selectedGenreUuid?: string | null;
   /** Called on every user-driven selection change (tree click, search pick, search clear). */
   onSelectedGenreUuidChange?: (genreUuid: GenreUuid | null) => void;
-  /** Mount-only seed for the pan/zoom (wheel, pop-core and stacked views), replacing the initial fit. */
+  /** Mount-only seed for the pan/zoom (pop-core view), replacing the initial fit. */
   defaultViewport?: GenreTreeViewport;
   /** Restore silently after layout; use a new revision for each navigation. Supply focus, selection,
-   * and restoration together. User interaction supersedes a pending request. In stacked view,
-   * the selected genre must resolve to a root; outline ignores restoration. */
+   * and restoration together. User interaction supersedes a pending request. */
   viewportRestore?: GenreTreeProps["viewportRestore"];
-  /** Fires after a user-driven pan/zoom settles. In stacked view, only the tree holding the selection reports. */
+  /** Fires after a user-driven pan/zoom settles. */
   onViewportChange?: (viewport: GenreTreeViewport) => void;
   /** When true, hides the "Add root" button and suppresses per-node
    * create/rename affordances, for a read-only consumer. Defaults to false. */
@@ -131,7 +122,7 @@ export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = 
   searchTrailingAction?: ReactNode;
   /** Defaults to md. */
   searchFullWidthBreakpoint?: "sm" | "md";
-  /** Controlled size metric of the wheel and pop-core nodes: song count or summed song views. Uncontrolled when omitted
+  /** Controlled size metric of the pop-core nodes: song count or summed song views. Uncontrolled when omitted
    * (starts on songs). The toggle is hidden while an artist filters the tree, which only has song counts. */
   sizeMetric?: GenreTreeSizeMetric;
   onSizeMetricChange?: (metric: GenreTreeSizeMetric) => void;
@@ -195,7 +186,6 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   onParentChanged,
   getBackendBaseUrl,
   additionalActions,
-  viewMode: controlledViewMode,
   selectedGenreUuid: controlledSelectedGenreUuid,
   onSelectedGenreUuidChange,
   defaultViewport,
@@ -279,7 +269,6 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     genrePlaylistByNodeId,
     visibleGenrePlaylists,
     focusUuids,
-    groupedGenrePlaylistsByRoot,
     selectedGenreUuid,
     selectGenre,
     selectedNodeId,
@@ -287,9 +276,6 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     selectNode,
     selectGenrePlaylist,
     clearSelection,
-    viewMode,
-    isViewModeControlled: isControlled,
-    setViewMode,
     canShowPopCore,
     allowWheelRotation: internalAllowWheelRotation,
     toggleWheelRotation,
@@ -297,28 +283,11 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   } = useGenreTreeViewState<O>({
     scope,
     getBackendBaseUrl,
-    viewMode: controlledViewMode,
     selectedGenreUuid: controlledSelectedGenreUuid,
     onSelectedGenreUuidChange,
     criteriaOverviewSchema,
     artistUuid,
   });
-
-  // Renderer revision tracking is per instance: bind a navigation to one stacked root so a
-  // later user selection cannot replay the same request in another renderer.
-  const restoreRevision = viewportRestore?.revision;
-  const [stackedRestoreOwner, setStackedRestoreOwner] = useState<{
-    revision: string | number | undefined;
-    rootUuid: string | undefined;
-  }>({ revision: restoreRevision, rootUuid: selectedGenrePlaylist?.root.uuid });
-  let restoreRootUuid = stackedRestoreOwner.rootUuid;
-  if (stackedRestoreOwner.revision !== restoreRevision) {
-    restoreRootUuid = selectedGenrePlaylist?.root.uuid;
-    setStackedRestoreOwner({ revision: restoreRevision, rootUuid: restoreRootUuid });
-  } else if (restoreRootUuid === undefined && selectedGenrePlaylist) {
-    restoreRootUuid = selectedGenrePlaylist.root.uuid;
-    setStackedRestoreOwner({ revision: restoreRevision, rootUuid: restoreRootUuid });
-  }
 
   const isGenreUpdating = useIsMutating({ mutationKey: genreUpdateMutationKey }) > 0;
   const { mutate: updateGenre } = useUpdateGenre(scope, getBackendBaseUrl);
@@ -437,9 +406,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   }, [selectedGenreUuid, artistUuid, songUuid]);
 
   const [isWheelRevealed, setIsWheelRevealed] = useState(false);
-  const usesHandoff = viewMode === "wheel" || viewMode === "pop-core";
-  // The panel stands beside a tree that fades in, so it waits for the tree.
-  const isTreeReady = !isLoading && !isError && (!usesHandoff || isWheelRevealed);
+  // The panel stands beside a tree that fades in, so it waits for the tree. No tree renders without a "Mainstream Pop" root.
+  const isTreeReady = !isLoading && !isError && (!canShowPopCore || isWheelRevealed);
 
   // The tree publishes how it draws each node; the panel header and family chips reuse it.
   const [resolveStyle, setResolveStyle] = useState<GenreNodeStyleResolver | null>(null);
@@ -487,7 +455,6 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     ? visibleGenrePlaylists.filter((genrePlaylist) => genrePlaylist.parent?.uuid === selectedUuid)
     : [];
   const canZoomIn =
-    viewMode === "pop-core" &&
     focus.onFocusGenreChange !== undefined &&
     selectedUuid !== undefined &&
     focus.focusGenreUuid !== selectedUuid &&
@@ -649,6 +616,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     );
   };
 
+  // Below md, DetailPanel's header carries the title and Close, so the search field stays empty.
+  const titleInSearch = !useSheetViewport();
   const actions = (
     <>
       {!isLoading && !isError && (
@@ -663,10 +632,10 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
           genrePlaylists={visibleGenrePlaylists}
           onSelect={handleGenreSearchSelect}
           onSelectGenre={(uuid) => { reopenPanel(); if (songUuid) changeSong(null); selectGenre(uuid); }}
-          selectedName={activePanel?.searchName ?? null}
-          onClear={activePanel?.onClose}
-          showClear={activePanel !== null}
-          clearLabel="Close panel"
+          selectedName={titleInSearch ? activePanel?.searchName ?? null : null}
+          onClear={titleInSearch ? activePanel?.onClose : undefined}
+          showClear={titleInSearch ? activePanel !== null : undefined}
+          clearLabel={titleInSearch ? "Close panel" : undefined}
           onPrevious={handlePrevious}
           onQueryChange={onSearchQueryChange}
           onFocus={onSearchFocus}
@@ -680,26 +649,13 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
         <div className="hidden w-full justify-center max-md:flex">{renderArtistFilter()}</div>
       )}
       <div className="contents max-md:flex max-md:w-full max-md:items-center max-md:gap-2 max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&>*]:shrink-0">
-        {!isLoading && !isError && !isControlled && (
-          <SegmentedControl
-            aria-label="Tree view mode"
-            value={viewMode}
-            onChange={setViewMode}
-            options={[
-              { value: "pop-core", label: "Pop/Core", disabled: !canShowPopCore, title: canShowPopCore ? undefined : NO_POP_ROOT_TITLE },
-              { value: "wheel", label: "Wheel" },
-              { value: "stacked", label: "Stacked" },
-              { value: "outline", label: "Outline", disabled: !canShowPopCore, title: canShowPopCore ? undefined : NO_POP_ROOT_TITLE },
-            ]}
-          />
-        )}
         {!isLoading && !isError && showDisplayOptions && (
           <div
             className="flex items-center gap-1"
             role="group"
             aria-label="Tree display options"
           >
-            {!isRotationControlled && viewMode !== "stacked" && viewMode !== "outline" && (
+            {!isRotationControlled && (
               <Button
                 variant={allowWheelRotation ? "default" : "outline"}
                 size="sm"
@@ -757,11 +713,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
       )}
       <div className="content-container flex-1 min-h-0 flex flex-row gap-4">
         <div className="tree-view-container relative flex-1 min-w-0 flex flex-col h-full">
-          {!isLoading && !isError && viewMode === "outline" && floatingControlsLeading && (
-            <div className="absolute bottom-3 right-3 z-10">{floatingControlsLeading}</div>
-          )}
           {isLoading ? (
-            <GenreTreeViewSkeleton viewMode={viewMode} />
+            <GenreTreeViewSkeleton viewMode="pop-core" />
           ) : isError ? (
             <p role="alert" className="m-auto text-center">
               Couldn&apos;t load the genre tree.{" "}
@@ -769,45 +722,14 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
                 Retry
               </button>
             </p>
-          ) : viewMode === "wheel" ? (
+          ) : !canShowPopCore ? (
+            <p role="alert" className="m-auto text-center">
+              {NO_POP_ROOT_MESSAGE}
+            </p>
+          ) : (
             // The info panel's top edge aligns with the tree's; the search bar floats `--layout-panel-inset` below it,
-            // and the header inset (the bar's height plus that inset) extends the header's fill behind the bar,
-            // Google Maps style; the 8px bottom padding mirrors the inset above the bar, and the hidden title's height is zeroed.
+            // and the header inset extends the header's fill behind the bar, Google Maps style.
             // The panel's own Zoom in button is hidden: the search bar carries it.
-            <div className="tree-container search-overlay relative flex-1 w-full min-h-0 ">
-              <GenreTreeWheelHandoff skeleton={<GenreTreeWheelSkeleton />} onRevealedChange={setIsWheelRevealed}>
-                <GenrePlaylistTreeWheel
-                  scope={scope}
-                  genrePlaylists={visibleGenrePlaylists}
-                  focusUuids={focusUuids}
-                  handleGenreCreationAction={handleGenreCreationAction}
-                  handleGenreRenameAction={handleGenreRenameAction}
-                  additionalActions={additionalActions}
-                  onSelectedNodeChange={handleSelectedNodeChange}
-                                                      onNodeHover={handleNodeHover}
-                  {...hostPanel}
-                  playback={playback}
-                  selectedNodeId={selectedNodeId}
-                  readOnly={readOnly}
-                  allowWheelRotation={allowWheelRotation}
-                  sizeMetric={isArtistFiltered || !canSizeByViews ? "songs" : deferredSizeMetric}
-                  busy={busy}
-                  floatingControlsLeading={
-                    floatingControlsLeading || canSizeByViews ? (
-                      <div className="flex items-center gap-2">
-                        {floatingControlsLeading}
-                        {canSizeByViews && <SizeMetricToggle value={sizeMetric} onChange={changeSizeMetric} />}
-                      </div>
-                    ) : undefined
-                  }
-                  defaultViewport={defaultViewport}
-                  viewportRestore={viewportRestore}
-                  onViewportChange={onViewportChange}
-                />
-              </GenreTreeWheelHandoff>
-            </div>
-          ) : viewMode === "pop-core" ? (
-            // Same as the wheel: the header inset extends its fill behind the floating search bar, Google Maps style.
             <div className="tree-container search-overlay relative flex-1 w-full min-h-0 ">
               <GenreTreeWheelHandoff skeleton={<GenreTreeWheelSkeleton />} onRevealedChange={setIsWheelRevealed}>
                 <GenrePlaylistTreeWheelRadialPopCore
@@ -840,68 +762,6 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
                   {...focus}
                 />
               </GenreTreeWheelHandoff>
-            </div>
-          ) : viewMode === "outline" ? (
-            <div className="tree-container flex-1 min-h-0 w-full overflow-y-auto relative">
-              <GenrePlaylistTreeWheelRadialPopCore
-                outline
-                scope={scope}
-                genrePlaylists={visibleGenrePlaylists}
-                focusUuids={focusUuids}
-                handleGenreCreationAction={handleGenreCreationAction}
-                handleGenreRenameAction={handleGenreRenameAction}
-                additionalActions={additionalActions}
-                onSelectedNodeChange={handleSelectedNodeChange}
-                                                onNodeHover={handleNodeHover}
-                {...hostPanel}
-                playback={playback}
-                selectedNodeId={selectedNodeId}
-                readOnly={readOnly}
-              />
-            </div>
-          ) : (
-            <div className="tree-container relative flex flex-col gap-4 w-full pt-14 overflow-x-auto overflow-y-auto text-[var(--color-text)]">
-              {Object.entries(groupedGenrePlaylistsByRoot).map(
-                ([uuid, genrePlaylistTreePerRoot]) => {
-                  return (
-                    <div
-                      key={uuid}
-                      className="tree-per-root-container relative shrink-0 h-[28rem] mt-2 mr-16 p-2 bg-[var(--color-neutral-100)] rounded-lg"
-                    >
-                      <div className="graph-container relative z-10 h-full">
-                        <GenrePlaylistTreePerRoot
-                          scope={scope}
-                          rootUuid={uuid}
-                          genrePlaylistTreePerRoot={genrePlaylistTreePerRoot}
-                          handleGenreCreationAction={handleGenreCreationAction}
-                          handleGenreRenameAction={handleGenreRenameAction}
-                          additionalActions={additionalActions}
-                          onSelectedNodeChange={handleSelectedNodeChange}
-                          onNodeHover={handleNodeHover}
-                          {...hostPanel}
-                          playback={playback}
-                          focusUuids={focusUuids}
-                          // Each root has its own panel; null closes the one not holding the selection.
-                          selectedNodeId={
-                            uuid === selectedGenrePlaylist?.root.uuid ? selectedNodeId : null
-                          }
-                          readOnly={readOnly}
-                          wheelZoom="modifier"
-                          defaultViewport={
-                            uuid === selectedGenrePlaylist?.root.uuid ? defaultViewport : undefined
-                          }
-                          viewportRestore={
-                            uuid === selectedGenrePlaylist?.root.uuid && uuid === restoreRootUuid ? viewportRestore : undefined
-                          }
-                          onViewportChange={
-                            uuid === selectedGenrePlaylist?.root.uuid ? onViewportChange : undefined
-                          }
-                        />
-                      </div>
-                    </div>
-                  );
-                },
-              )}
             </div>
           )}
           {/* Always mounted: useObscuredInset observes the node once, so it must exist when the host mounts. */}

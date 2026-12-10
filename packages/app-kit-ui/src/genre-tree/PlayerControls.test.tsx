@@ -82,4 +82,34 @@ describe("PlayerControls", () => {
     expect(screen.getByRole("slider", { name: "Seek" })).toBeDisabled();
     expect(screen.getByRole("slider", { name: "Volume" })).toBeDisabled();
   });
+
+  it("compact variant is one row with transport and seek, and no volume", () => {
+    setup();
+    const { container } = render(<PlayerControls variant="compact" className="w-full" />);
+
+    expect(screen.queryByRole("slider", { name: "Volume" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Elapsed time")).toHaveTextContent("0:45");
+    expect(container.firstElementChild).toHaveClass("w-full", "player-controls");
+    expect(container.firstElementChild).not.toHaveClass("border-b");
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous track" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next track" }));
+    fireEvent.change(screen.getByRole("slider", { name: "Seek" }), { target: { value: "30" } });
+
+    expect(playPreviousTrack).toHaveBeenCalledOnce();
+    expect(handlePlayPauseAction).toHaveBeenCalledOnce();
+    expect(playNextTrack).toHaveBeenCalledOnce();
+    expect(seekTo).toHaveBeenCalledWith(30);
+  });
+
+  it("compact variant disables transport and seek until the track is ready", () => {
+    setup({ ready: false });
+    render(<PlayerControls variant="compact" />);
+
+    expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Previous track" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next track" })).toBeDisabled();
+    expect(screen.getByRole("slider", { name: "Seek" })).toBeDisabled();
+  });
 });

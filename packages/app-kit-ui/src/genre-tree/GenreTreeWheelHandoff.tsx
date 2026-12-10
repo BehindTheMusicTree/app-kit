@@ -13,11 +13,10 @@ export type GenreTreeWheelHandoffProps = {
  * Keeps `skeleton` fully opaque over `children` for the first two animation frames after
  * `children` mounts, then cross-fades to `children`.
  *
- * `children` is one of genre-tree-view's wheel components (`GenreTreeWheel` /
- * `GenreTreeWheelRadialPopCore`), which compute their own pan/zoom "fit to frame" in a passive
- * effect (`hasInitialFitRef`) that runs *after* their first paint. Without this handoff, that
- * first paint — unfit, `translate(0,0) scale(1)` — is briefly visible the instant the skeleton is
- * swapped out, which reads as a flash/jump right as loading finishes. Two nested
+ * `children` is genre-tree-view's `GenreTreeWheelRadialPopCore`, which computes its own pan/zoom
+ * "fit to frame" in a passive effect (`hasInitialFitRef`) that runs *after* its first paint.
+ * Without this handoff, that first paint — unfit, `translate(0,0) scale(1)` — is briefly visible
+ * the instant the skeleton is swapped out, which reads as a flash/jump right as loading finishes. Two nested
  * `requestAnimationFrame` calls reliably span that effect's own render-commit-paint cycle, so
  * `children` has had time to begin layout before it is revealed. Viewport restoration waits for
  * measurable geometry independently of this visual handoff.
