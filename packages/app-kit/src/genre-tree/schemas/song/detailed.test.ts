@@ -46,8 +46,8 @@ describe("SongDetailedSchema", () => {
       next: null,
       previous: null,
       results: [
-        { track: withVideo, position: 0 },
-        { track: withoutVideo, position: 1 },
+        { track: withVideo, position: 1 },
+        { track: withoutVideo, position: 2 },
       ],
       page: 1,
       pageSize: 100,
