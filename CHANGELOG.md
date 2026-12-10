@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [47.1.0](https://github.com/BehindTheMusicTree/app-kit/compare/v47.0.1...v47.1.0) (2026-12-10)
+
+
+### Features
+
+* **app-kit-ui:** use prose text for the genre summary ([#657](https://github.com/BehindTheMusicTree/app-kit/issues/657)) ([04fa7b0](https://github.com/BehindTheMusicTree/app-kit/commit/04fa7b06e10c191a2f18d94172d19096ff21bc6c))
+
 ## [47.0.1](https://github.com/BehindTheMusicTree/app-kit/compare/v47.0.0...v47.0.1) (2026-12-10)
 
 
