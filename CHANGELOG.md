@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [47.0.1](https://github.com/BehindTheMusicTree/app-kit/compare/v47.0.0...v47.0.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **genre-tree:** accept null track playlist position ([#651](https://github.com/BehindTheMusicTree/app-kit/issues/651)) ([57d83d1](https://github.com/BehindTheMusicTree/app-kit/commit/57d83d16e19e267a82945123af13bce34def62a1))
+
 ## [47.0.0](https://github.com/BehindTheMusicTree/app-kit/compare/v46.0.0...v47.0.0) (2026-12-10)
 
 
