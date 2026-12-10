@@ -118,6 +118,36 @@ describe("refined reference schemas accept the captured responses", () => {
   });
 });
 
+describe("reference ancestry graph invariants", () => {
+  const genre = fixture("genreDetail");
+  const ancestor = (uuid: string, degree: number) => ({ ascendant: { uuid, name: uuid }, degree });
+
+  it("accepts a shared ancestor reached by two branches", () => {
+    const left = "10000000-0000-4000-8000-000000000001";
+    const right = "10000000-0000-4000-8000-000000000002";
+    const root = "10000000-0000-4000-8000-000000000003";
+    const diamond = {
+      ...genre,
+      ascendants: [ancestor(left, 1), ancestor(right, 1), ancestor(root, 2)],
+      ancestorEdges: [
+        { parentUuid: left, childUuid: genre.uuid }, { parentUuid: right, childUuid: genre.uuid },
+        { parentUuid: root, childUuid: left }, { parentUuid: root, childUuid: right },
+      ],
+    };
+    expect(ReferenceGenreDetailedSchema.safeParse(diamond).success).toBe(true);
+  });
+
+  it.each([
+    ["an ascendant without an edge", { ancestorEdges: [] }],
+    ["an edge to a genre outside the ancestry", { ancestorEdges: [...genre.ancestorEdges, { parentUuid: identity.uuid, childUuid: genre.uuid }] }],
+    ["a cycle", { ancestorEdges: [...genre.ancestorEdges, { parentUuid: genre.uuid, childUuid: genre.parent.uuid }] }],
+    ["a repeated ascendant", { ascendants: [...genre.ascendants, ...genre.ascendants] }],
+    ["the genre listed as its own ascendant", { ascendants: [...genre.ascendants, ancestor(genre.uuid, 2)] }],
+  ])("rejects %s", (_name, override) => {
+    expect(ReferenceGenreDetailedSchema.safeParse({ ...genre, ...override }).success).toBe(false);
+  });
+});
+
 describe("refinements the generated roots cannot express", () => {
   it("rejects a combined count below a scoped one", () => {
     const genre = fixture("genreDetail");
