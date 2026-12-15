@@ -8,6 +8,7 @@ import {
   getTextColorOnFill,
   TEXT_COLOR,
   tintSurface,
+  type GenreNodeIconRenderer,
   type GenreNodeStyle,
   type GenreTreeNode,
   type InfoPanelChild,
@@ -30,6 +31,7 @@ import {
 
 import { GenreOverviewDetailPanel } from "./GenreOverviewDetailPanel";
 import { GenreInfoPanelBody, type GenreInfoPanelBodyProps } from "./GenreInfoPanelBody";
+import { RegionGlobeIcon } from "./RegionGlobeIcon";
 import type { GenreTreeShareTarget } from "./share";
 import { useGenreSelectionPlayback, type GenreSelectionPlayback } from "./playlist-tree/useGenreSelectionPlayback";
 
@@ -60,7 +62,7 @@ export type GenreDetailPanelProps<O extends CriteriaOverview> = {
 const RELATIVE_ITEM_COUNT = 1;
 
 /** A relative of the genre as the reference detail serves it. */
-type GenreRelative = { uuid: string; name: string; side?: "core" | "pop" | null; wikidataId?: string | null };
+type GenreRelative = { uuid: string; name: string; side?: "core" | "pop" | null; wikidataId?: string | null; isOverview: boolean };
 
 function toNode(genre: GenreRelative, parentId: string | null): GenreTreeNode {
   return {
@@ -70,8 +72,11 @@ function toNode(genre: GenreRelative, parentId: string | null): GenreTreeNode {
     itemCount: RELATIVE_ITEM_COUNT,
     side: genre.side ?? undefined,
     wikidataId: genre.wikidataId,
+    isOverview: genre.isOverview,
   };
 }
+
+const renderOverviewIcon: GenreNodeIconRenderer = (node) => (node.isOverview ? <RegionGlobeIcon /> : null);
 
 type GenreDetailContentOptions<O extends CriteriaOverview> = {
   genreUuid: string | null;
@@ -102,7 +107,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
   const view = useMemo(() => {
     if (!detail) return null;
     const rootColor = getGenreTreeColor(detail.root.wikidataId);
-    const relativeStyle = (genre: GenreRelative) =>
+    const relativeStyle = (genre: Pick<GenreRelative, "uuid">) =>
       treeStyles?.get(genre.uuid as GenreUuid) ?? { fill: tintSurface(rootColor), textColor: TEXT_COLOR };
     const relative = (genre: GenreRelative, parentId: string | null): InfoPanelChild => ({
       node: toNode(genre, parentId),
@@ -123,6 +128,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
         name: detail.name,
         itemCount: genreMusicCount(detail.criteriaPlaylist ? GenrePlaylistSummarySchema.parse(detail.criteriaPlaylist) : GenreCatalogueCountsSchema.parse(detail.catalogue)),
         wikidataId: detail.wikidataId,
+        isOverview: detail.isOverview,
       } satisfies GenreTreeNode,
       fill: own.fill,
       textColor: own.textColor,
@@ -161,6 +167,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
       parentNode={view.parentNode}
       childNodes={view.childNodes}
       onSelectNode={selectGenre}
+      renderNodeIcon={renderOverviewIcon}
     />
   );
   const ancestors = view.referenceAncestry && (

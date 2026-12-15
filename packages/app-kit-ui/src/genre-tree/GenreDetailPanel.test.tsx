@@ -31,13 +31,14 @@ import { getGenreTreeColor, getTextColorOnFill, TEXT_COLOR, tintSurface } from "
 import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
 
 const root = { uuid: makeGenreUuid("root"), name: "World music", wikidataId: "Q1" };
-const west = { uuid: makeGenreUuid("west"), name: "Music of Western Europe" };
+const west = { uuid: makeGenreUuid("west"), name: "Music of Western Europe", isOverview: false };
 const europe = { uuid: makeGenreUuid("europe"), name: "Music of Europe" };
 const franceUuid = makeGenreUuid("france");
 const detail = {
   uuid: franceUuid,
   name: "Music of France",
   wikidataId: "Q672134",
+  isOverview: false,
   parent: west,
   ascendants: [
     { ascendant: west, degree: 1 },
@@ -50,7 +51,7 @@ const detail = {
     { parentUuid: root.uuid, childUuid: europe.uuid },
   ],
   root,
-  children: [{ uuid: makeGenreUuid("brittany"), name: "Music of Brittany" }],
+  children: [{ uuid: makeGenreUuid("brittany"), name: "Music of Brittany", isOverview: false }],
   catalogue: { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 4 } },
   tracksCount: 4,
 };
@@ -203,6 +204,29 @@ describe("GenreDetailPanel", () => {
     expect(onSelectGenre).toHaveBeenCalledWith(makeGenreUuid("brittany"));
   });
 
+
+  it("draws a globe on overview family chips and a dot on the others, with overview children last", () => {
+    const overview = { uuid: makeGenreUuid("europe-overview"), name: "Europe overview", isOverview: true };
+    const brittany = { uuid: makeGenreUuid("brittany"), name: "Music of Brittany", isOverview: false };
+    useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: { ...detail, children: [overview, brittany] } });
+    renderPanel();
+
+    const [brittanyChip, overviewChip] = Array.from(document.querySelectorAll<HTMLElement>(".gtv-info-panel-mini-tree-children .gtv-info-panel-child"));
+    expect(brittanyChip).toHaveTextContent("Music of Brittany");
+    expect(overviewChip).toHaveTextContent("Europe overview");
+    expect(within(overviewChip).getAllByTestId("region-globe-path").length).toBeGreaterThan(0);
+    expect(overviewChip.querySelector(".gtv-info-panel-mini-dot")).toBeNull();
+    expect(within(brittanyChip).queryByTestId("region-globe-path")).toBeNull();
+    expect(brittanyChip.querySelector(".gtv-info-panel-mini-dot")).not.toBeNull();
+  });
+
+  it("draws the globe on the current genre when it is an overview", () => {
+    useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: { ...detail, isOverview: true } });
+    renderPanel();
+
+    const current = document.querySelector<HTMLElement>(".gtv-info-panel-mini-tree-current");
+    expect(within(current!).getAllByTestId("region-globe-path").length).toBeGreaterThan(0);
+  });
 
   it("opens a genre and navigates by genre UUID", () => {
     useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: detail });

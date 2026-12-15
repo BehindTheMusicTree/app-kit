@@ -82,6 +82,16 @@ describe("reference genre contracts", () => {
 const fixture = (name: string): any =>
   JSON.parse(readFileSync(resolve(process.cwd(), `src/genre-tree/__fixtures__/grow/${name}.json`), "utf8"));
 
+describe("isOverview is required on the genre detail and its relatives", () => {
+  it("rejects a detail or a child without the flag", () => {
+    const genre = fixture("genreDetail");
+    expect(genre.children.length).toBeGreaterThan(0);
+    expect(ReferenceGenreDetailedSchema.safeParse({ ...genre, isOverview: undefined }).success).toBe(false);
+    const [child, ...others] = genre.children;
+    expect(ReferenceGenreDetailedSchema.safeParse({ ...genre, children: [{ ...child, isOverview: undefined }, ...others] }).success).toBe(false);
+  });
+});
+
 describe("grow-api generated roots accept the captured responses", () => {
   it.each([
     ["genresList", zV1GenresListResponse],
