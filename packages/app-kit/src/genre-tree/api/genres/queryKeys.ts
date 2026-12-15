@@ -25,14 +25,16 @@ export const genreSearchQueryKeys = {
   regionLexicon: () => ["regionGenreLexicon"] as const,
 };
 
+// Nested under the public reference prefix: invalidating `genreQueryKeys.reference.all` also refreshes these reads.
+const genreSelectionRootKey = [...genreQueryKeys.reference.all, "selection"] as const;
+
 export const genreSelectionQueryKeys = {
-  all: ["genreSelection"] as const,
-  scope: (scope: GenreScope) => ["genreSelection", scope] as const,
-  tree: (scope: GenreScope, baseUrl: string) => ["genreSelection", scope, baseUrl, "tree"] as const,
+  all: genreSelectionRootKey,
+  tree: (scope: GenreScope, baseUrl: string) => [...genreSelectionRootKey, scope, baseUrl, "tree"] as const,
   counts: (scope: GenreScope, baseUrl: string, selection: GenreSelection | null) =>
-    ["genreSelection", scope, baseUrl, "counts", selection] as const,
+    [...genreSelectionRootKey, scope, baseUrl, "counts", selection] as const,
   groupedCounts: (scope: GenreScope, baseUrl: string, artistUuid: string | null) =>
-    ["genreSelection", scope, baseUrl, "groupedCounts", artistUuid] as const,
+    [...genreSelectionRootKey, scope, baseUrl, "groupedCounts", artistUuid] as const,
 };
 
 export const genreUpdateMutationKey = ["genres", "update"] as const;

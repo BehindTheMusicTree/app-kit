@@ -54,6 +54,8 @@ no focus is available yet, while an empty set means no matching genres. The refe
 no session. `useGenreSelectionCounts`
 loads counts for a single selection without a playlist ID.
 
+Selection reads (tree, counts, grouped counts) sit under `["referenceGenres"]`. After an external curation edit, invalidating that public prefix refreshes them; no separate selection key needs invalidating.
+
 ## Genre music summaries
 
 Reference genre detail and tree hooks require separate catalogue and playlist counts:

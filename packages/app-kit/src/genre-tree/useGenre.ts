@@ -24,7 +24,6 @@ import { CriteriaCreationSchema } from "./schemas/criteria/creation";
 import { CriteriaUpdateSchema } from "./schemas/criteria/update";
 import { GenreUuidSchema, toGenreUuid, type GenreUuid } from "./schemas/ids";
 import { genreEndpoints, genreQueryKeys, genreUpdateMutationKey } from "./api/genres";
-import { genreSelectionQueryKeys } from "./api/genres/queryKeys";
 
 export function useListGenres(
   page = 1,
@@ -164,10 +163,10 @@ function useRefreshGenreTree(scope: Scope) {
       queryClient.removeQueries({ queryKey: queryKeys.detail(deletedUuid) });
       queryClient.removeQueries({ queryKey: queryKeys.overview(deletedUuid) });
     }
+    // Reference selection reads nest under `queryKeys.all`; the personal scope has none to refresh.
     return Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.all }),
       ...(changedUuid ? [queryClient.invalidateQueries({ queryKey: queryKeys.detail(changedUuid) })] : []),
-      queryClient.invalidateQueries({ queryKey: genreSelectionQueryKeys.all }),
       invalidateAllGenrePlaylistQueries(),
     ]);
   };
