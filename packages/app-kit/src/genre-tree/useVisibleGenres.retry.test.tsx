@@ -74,4 +74,5 @@ it("refreshes play counts read under referenceGenres when its public prefix is i
   await act(async () => { await client.invalidateQueries({ queryKey: genreQueryKeys.reference.all }); });
   await waitFor(() => expect(result.current.playCounts).toEqual(expectedCounts(1)));
   expect(result.current.visible.countsByGenreId.get(genre)?.playableCount).toBe(1);
+  expect(tree).toHaveBeenCalledTimes(2);
 });
