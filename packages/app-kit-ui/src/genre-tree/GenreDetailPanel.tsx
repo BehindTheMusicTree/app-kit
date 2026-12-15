@@ -4,7 +4,7 @@ import { useMemo, type ReactNode, type ComponentProps } from "react";
 import {
   GenreNodeAncestryGraph,
   GenreNodeFamily,
-  getGenreTreeColor,
+  getGenreTreeColorByTmtId,
   getTextColorOnFill,
   TEXT_COLOR,
   tintSurface,
@@ -106,7 +106,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
 
   const view = useMemo(() => {
     if (!detail) return null;
-    const rootColor = getGenreTreeColor(detail.root.wikidataId);
+    const rootColor = getGenreTreeColorByTmtId(detail.root.tmtId);
     const relativeStyle = (genre: Pick<GenreRelative, "uuid">) =>
       treeStyles?.get(genre.uuid as GenreUuid) ?? { fill: tintSurface(rootColor), textColor: TEXT_COLOR };
     const relative = (genre: GenreRelative, parentId: string | null): InfoPanelChild => ({
@@ -128,6 +128,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
         name: detail.name,
         itemCount: genreMusicCount(detail.criteriaPlaylist ? GenrePlaylistSummarySchema.parse(detail.criteriaPlaylist) : GenreCatalogueCountsSchema.parse(detail.catalogue)),
         wikidataId: detail.wikidataId,
+        tmtId: detail.tmtId,
         isOverview: detail.isOverview,
       } satisfies GenreTreeNode,
       fill: own.fill,

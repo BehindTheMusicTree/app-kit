@@ -22,6 +22,7 @@ export function toTreeNodes(
     itemCount: genreNodeSize(node, countsByGenreId.get(node.uuid), sizeMetric),
     side: node.side ? SideSchema.parse(node.side) : undefined,
     wikidataId: node.wikidataId,
+    tmtId: node.tmtId,
     umbrella: node.isUmbrella,
     scene: node.scene ? SceneSchema.parse(node.scene) : undefined,
     muted: focusUuids ? !focusUuids.has(node.uuid) : undefined,

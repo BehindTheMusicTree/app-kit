@@ -13,7 +13,7 @@ const genre = (overrides: Partial<GenreSelectionNode>): GenreSelectionNode => ({
   rootId: null,
   scene: null,
   isUnacceptedRoot: false,
-  tmtId: null,
+  tmtId: "tmtg_zs7ty43dt0",
   side: "core",
   isUmbrella: false,
   wikidataId: "Q11399",
@@ -26,7 +26,7 @@ const counts = new Map<string | null, GenreSelectionCount>([[ROCK, { genreId: RO
 describe("toTreeNodes", () => {
   it("maps a genre to a tree node keyed by its uuid", () => {
     const [node] = toTreeNodes([genre({ displayParentId: ROCK, uuid: PUNK, name: "Punk", isUmbrella: true, scene: "underground" })], counts, "songs");
-    expect(node).toMatchObject({ id: PUNK, parentId: ROCK, name: "Punk", umbrella: true, scene: "underground", wikidataId: "Q11399" });
+    expect(node).toMatchObject({ id: PUNK, parentId: ROCK, name: "Punk", umbrella: true, scene: "underground", wikidataId: "Q11399", tmtId: "tmtg_zs7ty43dt0" });
   });
 
   it("sizes by the catalogue count for the songs metric and by views otherwise", () => {
