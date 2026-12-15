@@ -133,10 +133,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
       fill: own.fill,
       textColor: own.textColor,
       parentNode: detail.parent ? relative(detail.parent, null) : null,
-      // Overview children sort last: the mini tree keeps the order it is given, since relatives share one item count.
-      childNodes: [...detail.children]
-        .sort((a, b) => Number(a.isOverview) - Number(b.isOverview))
-        .map((child) => relative(child, detail.uuid)),
+      childNodes: detail.children.map((child) => relative(child, detail.uuid)),
       referenceAncestry,
     };
   }, [detail, treeStyles]);
