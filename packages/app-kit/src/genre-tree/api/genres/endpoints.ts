@@ -12,6 +12,9 @@ const makeGenreEndpoints = (prefix: string) => ({
 export const genreEndpoints = {
   me: makeGenreEndpoints("me/"),
   reference: makeGenreEndpoints(""),
+  tree: () => "genres/tree/",
+  selectionCounts: () => "genres/selection-counts/",
+  groupedSelectionCounts: () => "genres/selection-counts/grouped/",
   search: () => "genres/search/",
   regionLexicon: () => "regions/map/genres/",
 };

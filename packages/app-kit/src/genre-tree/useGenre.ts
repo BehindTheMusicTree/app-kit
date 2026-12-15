@@ -24,6 +24,7 @@ import { CriteriaCreationSchema } from "./schemas/criteria/creation";
 import { CriteriaUpdateSchema } from "./schemas/criteria/update";
 import { GenreUuidSchema, toGenreUuid, type GenreUuid } from "./schemas/ids";
 import { genreEndpoints, genreQueryKeys, genreUpdateMutationKey } from "./api/genres";
+import { genreSelectionQueryKeys } from "./api/genres/queryKeys";
 
 /** The reference scope parses with the generated root, `me` with the local schema. */
 function schemaForScope<R, M>(scope: Scope, reference: z.ZodType<R, unknown>, me: z.ZodType<M, unknown>): z.ZodType<R | M, unknown> {
@@ -179,6 +180,7 @@ function useRefreshGenreTree(scope: Scope) {
     return Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.all }),
       ...(changedUuid ? [queryClient.invalidateQueries({ queryKey: queryKeys.detail(changedUuid) })] : []),
+      queryClient.invalidateQueries({ queryKey: genreSelectionQueryKeys.all }),
       invalidateAllGenrePlaylistQueries(),
     ]);
   };

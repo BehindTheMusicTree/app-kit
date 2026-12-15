@@ -37,13 +37,23 @@ Pieces are decoupled from any single app: `PlayerProvider` takes an injected `lo
 
 `reference` reads (genres, genre playlists and tree, artists, songs, searches, region lexicon, song
 history) are parsed with the Zod roots generated in `@behindthemusictree/grow-api`, a peer
-dependency (`>=0.1.0-next.22 <0.2.0`). app-kit only adds what the generated roots cannot express:
+dependency (`>=0.1.0-next.41 <0.2.0`). app-kit only adds what the generated roots cannot express:
 count invariants, http(s)-only links and images, and re-parsing into the branded shapes shared with
 the `me` scope. Reference schema tests parse fixtures from `src/genre-tree/__fixtures__/grow/`.
 
-Consumers must upgrade the `grow-api` peer and use a Grow backend that returns `ancestorEdges`
-on reference genre details before adopting this version of app-kit. An empty array identifies
-a root; a missing field is invalid. The `me` detail contract is unchanged.
+Consumers must upgrade the `grow-api` peer and use a compatible Grow backend before adopting
+this version of app-kit. Reference genre lists, search results, details, detail roots and genre
+playlist criteria require `tmtId` (nullable). Details and their parent and child entries require
+`isOverview`. Reference details also require `ancestorEdges`: an empty array identifies a root.
+The `me` detail contract is unchanged.
+
+## Genre selection
+
+`useVisibleGenres` combines `genres/tree/` with grouped catalogue and playable counts.
+For an artist, wait for `focusUuids` before rendering the filtered tree: `undefined` means
+no focus is available yet, while an empty set means no matching genres. Gate `me` views
+on authentication because a disabled tree without data stays pending. `useGenreSelectionCounts`
+loads counts for a single selection without a playlist ID.
 
 ## Genre music summaries
 

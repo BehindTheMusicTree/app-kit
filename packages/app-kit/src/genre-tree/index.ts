@@ -14,6 +14,9 @@ export * from "./useSearchQueryState";
 export * from "./useRegionGenreLexicon";
 export * from "./useGenreTreeViewState";
 export * from "./useVisibleGenrePlaylists";
+export * from "./useVisibleGenres";
+export * from "./useGenreSelection";
+export * from "./lib/genre-selection";
 
 // Playback/track-list plumbing
 export * from "./TrackListContext";
