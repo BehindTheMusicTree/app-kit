@@ -517,7 +517,7 @@ describe("useGenre", () => {
 
       expect(removeQueriesMock).toHaveBeenCalledWith({ queryKey: ["referenceGenres", "detail", makeGenreUuid("g1")] });
       expect(removeQueriesMock).toHaveBeenCalledWith({ queryKey: ["referenceGenres", "overview", makeGenreUuid("g1")] });
-      expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ["referenceGenres"] }]]);
+      expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ["referenceGenres"] }], [{ queryKey: ["genreSelection"] }]]);
       expect(removeQueriesMock.mock.invocationCallOrder.at(-1)).toBeLessThan(
         invalidateQueriesMock.mock.invocationCallOrder[0],
       );
@@ -532,7 +532,7 @@ describe("useGenre", () => {
 
       expect(removeQueriesMock).toHaveBeenCalledWith({ queryKey: ["genres", "detail", makeGenreUuid("g1")] });
       expect(removeQueriesMock).toHaveBeenCalledWith({ queryKey: ["genres", "overview", makeGenreUuid("g1")] });
-      expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ["genres"] }]]);
+      expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ["genres"] }], [{ queryKey: ["genreSelection"] }]]);
       expect(removeQueriesMock.mock.invocationCallOrder.at(-1)).toBeLessThan(
         invalidateQueriesMock.mock.invocationCallOrder[0],
       );
