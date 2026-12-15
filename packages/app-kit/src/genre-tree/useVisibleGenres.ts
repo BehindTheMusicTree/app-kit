@@ -32,7 +32,8 @@ const emptyTree: Pick<GrowResponseSelectionTree, "nodes" | "edges"> = { nodes: [
 /**
  * `isLoading` stays true while the tree is pending without data, including
  * during session restoration and for signed-out `me` queries. Consumers must
- * gate the `me` view on authentication.
+ * gate the `me` view on authentication. `refetch` options and its promise
+ * apply to the tree only; eligible artist counts retry in the background.
  */
 export function useVisibleGenres({ artistUuid = null, ...options }: UseVisibleGenresOptions) {
   const artist = toArtistUuid(artistUuid);
@@ -50,7 +51,7 @@ export function useVisibleGenres({ artistUuid = null, ...options }: UseVisibleGe
     isError: (tree.isError && !tree.data) || (artist !== null && counts.isError && !counts.data),
     isFetching: tree.isFetching || counts.isFetching,
     refetch: (...args: Parameters<typeof tree.refetch>) => {
-      if (artist !== null) void counts.refetch();
+      if (artist !== null && revision !== null && counts.isEnabled !== false) void counts.refetch();
       return tree.refetch(...args);
     },
   };
