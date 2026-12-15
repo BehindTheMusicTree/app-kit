@@ -40,8 +40,9 @@ export function useVisibleGenres({ artistUuid = null, ...options }: UseVisibleGe
   const focusUuids = useMemo(() => artist && results ? getArtistGenreFocus(results, edges) : undefined, [artist, results, edges]);
   return {
     nodes, edges, revision, countsByGenreId, focusUuids,
-    isLoading: tree.isPending,
-    isError: tree.isError && !tree.data,
+    isLoading: tree.isLoading,
+    // Failed counts leave the tree unfiltered, so they must surface as an error too.
+    isError: (tree.isError && !tree.data) || (artist !== null && counts.isError && !counts.data),
     isFetching: tree.isFetching || counts.isFetching,
     refetch: tree.refetch,
   };

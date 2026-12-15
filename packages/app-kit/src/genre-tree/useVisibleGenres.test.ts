@@ -1,5 +1,35 @@
-import { expect, it } from "vitest";
-import { getArtistGenreFocus } from "./useVisibleGenres";
+import { renderHook } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+import { useGenreSelectionTree, useGroupedGenreSelectionCounts } from "./useGenreSelection";
+import { getArtistGenreFocus, useVisibleGenres } from "./useVisibleGenres";
+
+vi.mock("./useGenreSelection", () => ({
+  useGenreSelectionTree: vi.fn(),
+  useGroupedGenreSelectionCounts: vi.fn(),
+}));
+
+const options = { scope: "reference" as const, getBackendBaseUrl: () => "https://grow.test" };
+const artistUuid = "9b2e4f1a-3c5d-4e6f-8a7b-1c2d3e4f5a6b";
+const query = (state: object) => ({ data: undefined, isError: false, isFetching: false, isLoading: false, isPending: false, refetch: vi.fn(), ...state });
+
+beforeEach(() => {
+  vi.mocked(useGenreSelectionTree).mockReset();
+  vi.mocked(useGroupedGenreSelectionCounts).mockReset();
+});
+
+it("does not report loading while the tree query is disabled", () => {
+  vi.mocked(useGenreSelectionTree).mockReturnValue(query({ isPending: true }) as never);
+  vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ isPending: true }) as never);
+
+  expect(renderHook(() => useVisibleGenres(options)).result.current.isLoading).toBe(false);
+});
+
+it("reports an error when artist counts fail, since the tree is then unfiltered", () => {
+  vi.mocked(useGenreSelectionTree).mockReturnValue(query({ data: { nodes: [], edges: [], revision: "r1" } }) as never);
+  vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ isError: true }) as never);
+
+  expect(renderHook(() => useVisibleGenres({ ...options, artistUuid })).result.current.isError).toBe(true);
+});
 
 it("retains every ancestor of an artist's genres across multiple parents", () => {
   expect(getArtistGenreFocus([
