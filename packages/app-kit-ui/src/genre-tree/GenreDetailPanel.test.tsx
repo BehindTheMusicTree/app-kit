@@ -27,10 +27,10 @@ vi.mock("./playlist-tree/useGenreSelectionPlayback", () => ({
 }));
 
 import { GenreDetailPanel, useGenreDetailContent } from "./GenreDetailPanel";
-import { getGenreTreeColor, getTextColorOnFill, TEXT_COLOR, tintSurface } from "@behindthemusictree/genre-tree-view";
+import { getGenreTreeColorByTmtId, getTextColorOnFill, TEXT_COLOR, tintSurface } from "@behindthemusictree/genre-tree-view";
 import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
 
-const root = { uuid: makeGenreUuid("root"), name: "World music", wikidataId: "Q1" };
+const root = { uuid: makeGenreUuid("root"), name: "World music", wikidataId: "Q1", tmtId: "tmtg_zs7ty43dt0" };
 const west = { uuid: makeGenreUuid("west"), name: "Music of Western Europe", isOverview: false };
 const europe = { uuid: makeGenreUuid("europe"), name: "Music of Europe" };
 const franceUuid = makeGenreUuid("france");
@@ -276,11 +276,18 @@ describe("GenreDetailPanel", () => {
     it("falls back to the root color for a relative the tree does not draw", () => {
       const panel = content(new Map([[detail.uuid, style("#123456", "#abcdef")]]));
       render(<>{panel.content}</>);
-      expect(familyProps().childNodes[0]).toMatchObject({ fill: tintSurface(getGenreTreeColor(root.wikidataId)), textColor: TEXT_COLOR });
+      expect(familyProps().childNodes[0]).toMatchObject({ fill: tintSurface(getGenreTreeColorByTmtId(root.tmtId)), textColor: TEXT_COLOR });
+      expect(familyProps().childNodes[0]).toMatchObject({ fill: tintSurface("#DC2626"), textColor: TEXT_COLOR });
+    });
+
+    it("paints a genre root with the fallback gray when it has no tmtId", () => {
+      useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: { ...detail, root: { ...root, tmtId: null } } });
+      const panel = content();
+      expect(panel.headerAccent?.background).toBe("#6B7280");
     });
 
     it("paints a white root with dark text when no tree is mounted", () => {
-      useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: { ...detail, root: { ...root, wikidataId: "Q37073" } } });
+      useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: { ...detail, root: { ...root, tmtId: "tmtg_s0s0qe2xn6" } } });
       const panel = content();
       expect(panel.headerAccent?.background).toBe("#FFFFFF");
       expect(panel.headerAccent?.color).toBe(getTextColorOnFill("#FFFFFF"));
