@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import type { GrowResponseSelectionCount, GrowResponseSelectionTree, GrowResponseSelectionTreeEdge } from "@behindthemusictree/grow-api";
+import { usePlaybackContext } from "../transport/PlaybackContext";
 import { toArtistUuid } from "./schemas/ids";
 import { useGenreSelectionTree, useGroupedGenreSelectionCounts, type GenreSelectionQueryOptions } from "./useGenreSelection";
 
@@ -37,6 +38,7 @@ const emptyTree: Pick<GrowResponseSelectionTree, "nodes" | "edges"> = { nodes: [
  */
 export function useVisibleGenres({ artistUuid = null, ...options }: UseVisibleGenresOptions) {
   const artist = toArtistUuid(artistUuid);
+  const playback = usePlaybackContext();
   const tree = useGenreSelectionTree(options);
   const revision = tree.data?.revision ?? null;
   const { nodes, edges } = tree.data ?? emptyTree;
@@ -51,7 +53,7 @@ export function useVisibleGenres({ artistUuid = null, ...options }: UseVisibleGe
     isError: (tree.isError && !tree.data) || (artist !== null && counts.isError && !counts.data),
     isFetching: tree.isFetching || counts.isFetching,
     refetch: (...args: Parameters<typeof tree.refetch>) => {
-      if (artist !== null && revision !== null && counts.isEnabled !== false) void counts.refetch();
+      if (artist !== null && revision !== null && playback.ready) void counts.refetch();
       return tree.refetch(...args);
     },
   };
