@@ -31,9 +31,7 @@ export function getArtistGenreFocus(counts: readonly GrowResponseSelectionCount[
 const emptyTree: Pick<GrowResponseSelectionTree, "nodes" | "edges"> = { nodes: [], edges: [] };
 
 /**
- * `isLoading` stays true while the tree is pending without data, including
- * during session restoration and for signed-out `me` queries. Consumers must
- * gate the `me` view on authentication. `refetch` options and its promise
+ * `isLoading` stays true while the tree is pending without data. `refetch` options and its promise
  * apply to the tree only; eligible artist counts retry in the background.
  */
 export function useVisibleGenres({ artistUuid = null, ...options }: UseVisibleGenresOptions) {

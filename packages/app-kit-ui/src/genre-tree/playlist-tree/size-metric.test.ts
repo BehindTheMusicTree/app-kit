@@ -1,28 +1,21 @@
 import { describe, it, expect } from "vitest";
-import type { CriteriaPlaylistSimple } from "@behindthemusictree/app-kit/genre-tree";
-import { genrePlaylistSize, hasViewsCount } from "./size-metric";
+import type { GenreSelectionCount, GenreSelectionNode } from "@behindthemusictree/app-kit/genre-tree";
+import { genreNodeSize } from "./size-metric";
 
-const genrePlaylist = { tracksCount: 3, viewsCount: 900 } as CriteriaPlaylistSimple;
+const node = { uuid: "gp1", viewsCount: 900 } as GenreSelectionNode;
+const count = { genreId: "gp1", catalogueCount: 3, playableCount: 2 } as GenreSelectionCount;
 
-describe("genrePlaylistSize", () => {
-  it("returns the song count for the songs metric", () => {
-    expect(genrePlaylistSize(genrePlaylist, "songs")).toBe(3);
+describe("genreNodeSize", () => {
+  it("returns the catalogue count for the songs metric", () => {
+    expect(genreNodeSize(node, count, "songs")).toBe(3);
   });
 
-  it("returns the summed views for the views metric", () => {
-    expect(genrePlaylistSize(genrePlaylist, "views")).toBe(900);
+  it("sizes as 0 for the songs metric until the grouped count has loaded", () => {
+    expect(genreNodeSize(node, undefined, "songs")).toBe(0);
   });
 
-  it("throws for the views metric when the backend sent no viewsCount", () => {
-    const withoutViews = { uuid: "gp1", tracksCount: 3 } as CriteriaPlaylistSimple;
-    expect(() => genrePlaylistSize(withoutViews, "views")).toThrow(/gp1/);
-  });
-});
-
-describe("hasViewsCount", () => {
-  it("is true only when every playlist carries viewsCount", () => {
-    const withoutViews = { tracksCount: 3 } as CriteriaPlaylistSimple;
-    expect(hasViewsCount([genrePlaylist])).toBe(true);
-    expect(hasViewsCount([genrePlaylist, withoutViews])).toBe(false);
+  it("returns the node's views count for the views metric, whatever the count", () => {
+    expect(genreNodeSize(node, count, "views")).toBe(900);
+    expect(genreNodeSize(node, undefined, "views")).toBe(900);
   });
 });

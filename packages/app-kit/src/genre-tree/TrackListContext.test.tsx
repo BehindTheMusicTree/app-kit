@@ -616,10 +616,88 @@ describe("TrackListContext", () => {
       }, false, false);
     });
 
-    it("rejects personal scope before fetching", async () => {
+    it("rejects personal scope before fetching and leaves the current list in place", async () => {
       const { result } = renderHook(() => useTrackList(), { wrapper });
-      await expect(result.current.playNewTrackListFromGenreCatalogue({ uuid: makeGenreUuid("g1"), name: "Jazz" }, "me")).rejects.toThrow("reference scope");
+      const genre = { uuid: makeGenreUuid("g1"), name: "Jazz" };
+      fetchMock.mockResolvedValueOnce(makeArtistPage(makeTracks(1)));
+      await act(async () => { await result.current.playNewTrackListFromGenreCatalogue(genre, "reference"); });
+      const current = result.current.trackList;
+      fetchMock.mockClear();
+      // @ts-expect-error personal scope is not a genre scope
+      await expect(result.current.playNewTrackListFromGenreCatalogue(genre, "me")).rejects.toThrow("reference scope");
+      // @ts-expect-error personal scope is not a genre scope
+      await expect(result.current.playNewTrackListFromGenreSelection({ genre: genre.uuid }, "me", { label: "Jazz" })).rejects.toThrow("reference scope");
       expect(fetchMock).not.toHaveBeenCalled();
+      expect(result.current.trackList).toBe(current);
+    });
+  });
+
+  describe("playNewTrackListFromGenreSelection", () => {
+    const selection = { genre: makeGenreUuid("g1") };
+    const selectionPage = (tracks: TrackBase[], { next = null, total = tracks.length }: { next?: string | null; total?: number } = {}) => ({
+      overallTotal: total,
+      next,
+      previous: null,
+      results: tracks,
+      page: 1,
+      pageSize: 100,
+      totalPages: 1,
+    });
+
+    it("pages with the next cursor decoded, without from or a changed base, and stops at next null", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      // More than AUTO_LOAD_REMAINING_TRACKS ahead, so the auto-load does not fetch the next page first.
+      fetchMock.mockResolvedValueOnce(selectionPage(makeTracks(12, "a"), {
+        next: "https://backend.example.com/library/songs/selection/?cursor=a%2Bb&page_size=100&playable=true",
+        total: 13,
+      }));
+      await act(async () => {
+        await result.current.playNewTrackListFromGenreSelection(selection, "reference", { label: "Jazz" });
+      });
+      expect(fetchMock.mock.calls[0][0]).toBe("library/songs/selection/");
+      expect(fetchMock.mock.calls[0][4]).toEqual(expect.objectContaining({ playable: true, with_total: true }));
+      expect(result.current.trackList?.nextPage).toBe("a+b");
+
+      fetchMock.mockResolvedValueOnce(selectionPage(makeTracks(1, "b"), { total: 13 }));
+      await act(async () => {
+        await result.current.loadMore();
+      });
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock.mock.calls[1][0]).toBe("library/songs/selection/");
+      expect(fetchMock.mock.calls[1][4]).toEqual(expect.objectContaining({ cursor: "a+b", playable: true, page_size: 100 }));
+      expect(fetchMock.mock.calls[1][4]).not.toHaveProperty("from");
+      expect(fetchMock.mock.calls[1][4]).not.toHaveProperty("with_total");
+      expect(result.current.trackList?.tracks.map((track) => track.uuid)).toEqual([...makeTracks(12, "a").map((track) => track.uuid), "b0"]);
+      expect(result.current.trackList?.total).toBe(13);
+      expect(result.current.trackList?.nextPage).toBeNull();
+
+      await act(async () => {
+        await result.current.loadMore();
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("rejects a continuation without exactly one cursor and leaves no queue behind", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      fetchMock.mockResolvedValueOnce(selectionPage(makeTracks(1), {
+        next: "https://backend.example.com/library/songs/selection/?cursor=a&cursor=b",
+      }));
+      await act(async () => {
+        await expect(result.current.playNewTrackListFromGenreSelection(selection, "reference", { label: "Jazz" }))
+          .rejects.toThrow("Invalid continuation");
+      });
+      expect(result.current.trackList).toBeNull();
+    });
+
+    it("rejects a start song the selection does not begin with", async () => {
+      const { result } = renderHook(() => useTrackList(), { wrapper });
+      fetchMock.mockResolvedValueOnce(selectionPage(makeTracks(2, "a")));
+      await act(async () => {
+        await expect(result.current.playNewTrackListFromGenreSelection(selection, "reference", { label: "Jazz", startSongUuid: "x9" }))
+          .rejects.toThrow("did not start at song x9");
+      });
+      expect(result.current.trackList).toBeNull();
     });
   });
 

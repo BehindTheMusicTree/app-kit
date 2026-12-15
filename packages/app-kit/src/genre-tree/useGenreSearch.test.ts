@@ -2,16 +2,16 @@ import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
 import { useGenreSearch } from "./useGenreSearch";
-import type { CriteriaPlaylistSimple } from "./schemas/criteria-playlist/simple";
+import type { GenreSelectionNode } from "./useGenreSelection";
 
-const makePlaylist = (uuid: string, name: string) => ({ uuid, name }) as CriteriaPlaylistSimple;
-const rock = makePlaylist("p1", "Rock");
-const jazz = makePlaylist("p2", "Jazz");
-const genrePlaylists = [rock, jazz];
+const makeNode = (uuid: string, name: string) => ({ uuid, name, viewsCount: 0 }) as GenreSelectionNode;
+const rock = makeNode("p1", "Rock");
+const jazz = makeNode("p2", "Jazz");
+const nodes = [rock, jazz];
 
 describe("useGenreSearch", () => {
   it("starts empty with nothing to clear", () => {
-    const { result } = renderHook(() => useGenreSearch({ genrePlaylists, onSelect: vi.fn() }));
+    const { result } = renderHook(() => useGenreSearch({ nodes, onSelect: vi.fn() }));
 
     expect(result.current.query).toBe("");
     expect(result.current.results).toEqual([]);
@@ -19,7 +19,7 @@ describe("useGenreSearch", () => {
   });
 
   it("filters results by the typed query", () => {
-    const { result } = renderHook(() => useGenreSearch({ genrePlaylists, onSelect: vi.fn() }));
+    const { result } = renderHook(() => useGenreSearch({ nodes, onSelect: vi.fn() }));
 
     act(() => result.current.setQuery("ro"));
 
@@ -30,7 +30,7 @@ describe("useGenreSearch", () => {
   it("fills the query from selectedName and follows its changes without listing results", () => {
     const { result, rerender } = renderHook(
       ({ selectedName }: { selectedName: string | null }) =>
-        useGenreSearch({ genrePlaylists, onSelect: vi.fn(), selectedName }),
+        useGenreSearch({ nodes, onSelect: vi.fn(), selectedName }),
       { initialProps: { selectedName: "Rock" as string | null } },
     );
 
@@ -46,7 +46,7 @@ describe("useGenreSearch", () => {
 
   it("clear empties the query and calls onClear", () => {
     const onClear = vi.fn();
-    const { result } = renderHook(() => useGenreSearch({ genrePlaylists, onSelect: vi.fn(), onClear }));
+    const { result } = renderHook(() => useGenreSearch({ nodes, onSelect: vi.fn(), onClear }));
 
     act(() => result.current.setQuery("ro"));
     act(() => result.current.clear());
@@ -56,7 +56,7 @@ describe("useGenreSearch", () => {
   });
 
   it("clear works without onClear", () => {
-    const { result } = renderHook(() => useGenreSearch({ genrePlaylists, onSelect: vi.fn() }));
+    const { result } = renderHook(() => useGenreSearch({ nodes, onSelect: vi.fn() }));
 
     act(() => result.current.setQuery("ro"));
     act(() => result.current.clear());
@@ -66,7 +66,7 @@ describe("useGenreSearch", () => {
 
   it("select empties the query for a new pick and forwards it", () => {
     const onSelect = vi.fn();
-    const { result } = renderHook(() => useGenreSearch({ genrePlaylists, onSelect, selectedName: "Jazz" }));
+    const { result } = renderHook(() => useGenreSearch({ nodes, onSelect, selectedName: "Jazz" }));
 
     act(() => result.current.select(rock));
 
@@ -76,7 +76,7 @@ describe("useGenreSearch", () => {
 
   it("select keeps the query when re-picking the shown genre", () => {
     const onSelect = vi.fn();
-    const { result } = renderHook(() => useGenreSearch({ genrePlaylists, onSelect, selectedName: "Rock" }));
+    const { result } = renderHook(() => useGenreSearch({ nodes, onSelect, selectedName: "Rock" }));
 
     act(() => result.current.select(rock));
 

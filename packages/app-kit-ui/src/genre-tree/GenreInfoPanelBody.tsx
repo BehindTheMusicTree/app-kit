@@ -4,49 +4,33 @@ import type { ComponentProps, ReactNode } from "react";
 
 import {
   defaultGenreMusicSelection,
-  GenreCatalogueCountsSchema,
-  type GenreCatalogueCounts,
-  type GenrePlaylistSummary,
+  genreMusicCount,
   type CriteriaOverview,
-  type CriteriaMinimum,
-  type CriteriaPlaylistMinimum,
+  type GenreScope,
   type GenreUuid,
 } from "@behindthemusictree/app-kit/genre-tree";
-import type { Scope } from "@behindthemusictree/app-kit/transport";
 
 import GenreActionBand from "./GenreActionBand";
-import GenrePlayActions from "./GenrePlayActions";
+import GenrePlayActions, { type GenrePlayDetail } from "./GenrePlayActions";
 import { GenreDetailExtras, type GenreDetailExtrasProps } from "./GenreDetailExtras";
-import type { GenrePlaylistPlayback } from "./playlist-tree/useGenrePlaylistPlayback";
-
-/** What the action band reads of a genre's playlist: enough to play it and to know whether it can be. */
-export type PlayableGenrePlaylist = ((CriteriaPlaylistMinimum & { tracksCount: number }) | GenrePlaylistSummary) & { criteria?: CriteriaMinimum | null };
-
-type GenreNodeActionBandProps = Omit<ComponentProps<typeof GenreActionBand>, "playActions"> & {
-  genrePlaylist: PlayableGenrePlaylist;
-  playback: GenrePlaylistPlayback;
-};
-
-export function GenreNodeActionBand({ genrePlaylist, playback, ...bandProps }: GenreNodeActionBandProps) {
-  return <GenreActionBand {...bandProps} playActions={<GenrePlayActions genrePlaylist={genrePlaylist} playback={playback} />} />;
-}
+import type { GenreSelectionPlayback } from "./playlist-tree/useGenreSelectionPlayback";
 
 export type GenreInfoPanelBodyProps<O extends CriteriaOverview> = {
   /** genre-tree-view's toolbar section, rendered first. */
   toolbar?: ReactNode;
   family: ReactNode;
   genreUuid: GenreUuid;
-  catalogue?: GenreCatalogueCounts;
-  genrePlaylist: PlayableGenrePlaylist | null;
+  /** The genre's play counts; null while they load, so the play actions and the playable state are not read as zero. */
+  playDetail: GenrePlayDetail | null;
   wikidataId?: string | null;
-  scope: Scope;
+  scope: GenreScope;
   getBackendBaseUrl: () => string;
-  playback: GenrePlaylistPlayback;
-  /** Action band props other than play, which the body derives from `playback`. */
-  band: Omit<GenreNodeActionBandProps, "genrePlaylist" | "playback">;
+  playback: GenreSelectionPlayback;
+  /** Action band props other than play, which the body derives from `playback` and `catalogue`. */
+  band: Omit<ComponentProps<typeof GenreActionBand>, "playActions">;
   extras?: Omit<
     GenreDetailExtrasProps<O>,
-    "family" | "genreUuid" | "genreName" | "genrePlaylist" | "wikidataId" | "scope" | "getBackendBaseUrl"
+    "family" | "genreUuid" | "genreName" | "selection" | "playable" | "wikidataId" | "scope" | "getBackendBaseUrl"
   >;
 };
 
@@ -56,8 +40,7 @@ export function GenreInfoPanelBody<O extends CriteriaOverview>({
   toolbar,
   family,
   genreUuid,
-  genrePlaylist,
-  catalogue,
+  playDetail,
   wikidataId,
   scope,
   getBackendBaseUrl,
@@ -65,20 +48,25 @@ export function GenreInfoPanelBody<O extends CriteriaOverview>({
   band,
   extras,
 }: GenreInfoPanelBodyProps<O>) {
-  const summary = scope === "reference" ? GenreCatalogueCountsSchema.parse(genrePlaylist ?? catalogue) : undefined;
-  const selection = summary ? defaultGenreMusicSelection(summary) : undefined;
+  const genreName = band.node.name;
+  const playActions = playDetail ? (
+    <GenrePlayActions genre={{ uuid: genreUuid, name: genreName }} detail={playDetail} playback={playback} />
+  ) : undefined;
+  // Only catalogue counts name a default coverage; a genre with a bare track count plays its one option.
+  const selection = playDetail && "genreOnlyTracksCount" in playDetail ? defaultGenreMusicSelection(playDetail) : undefined;
+  const playCount = playDetail === null ? null : "genreOnlyTracksCount" in playDetail ? genreMusicCount(playDetail) : playDetail.tracksCount;
   return (
     <>
       {toolbar}
-      {genrePlaylist ? <GenreNodeActionBand {...band} genrePlaylist={genrePlaylist} playback={playback} /> : <GenreActionBand {...band} />}
+      <GenreActionBand {...band} playActions={playActions} />
       <GenreDetailExtras<O>
         {...extras}
         key={genreUuid}
         family={family}
         genreUuid={genreUuid}
-        genrePlaylist={genrePlaylist}
-        genreName={band.node.name}
+        genreName={genreName}
         selection={selection}
+        playable={playCount === null ? undefined : playCount > 0}
         wikidataId={wikidataId}
         scope={scope}
         getBackendBaseUrl={getBackendBaseUrl}

@@ -2,14 +2,13 @@
 
 import { forwardRef, type ComponentProps } from "react";
 import { DetailPanel } from "@behindthemusictree/ui";
-import { useFetchGenreOverview, type CriteriaOverview, type GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
-import type { Scope } from "@behindthemusictree/app-kit/transport";
+import { useFetchGenreOverview, type CriteriaOverview, type GenreScope, type GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
 import type { z } from "zod";
 import { CommonsCover } from "./CommonsPhoto";
 
 type Props = ComponentProps<typeof DetailPanel> & {
   genreUuid: GenreUuid | null;
-  scope: Scope;
+  scope: GenreScope;
   getBackendBaseUrl: () => string;
   criteriaOverviewSchema?: z.ZodType<CriteriaOverview, unknown>;
 };

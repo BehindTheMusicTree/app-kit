@@ -1,45 +1,51 @@
 import { describe, it, expect } from "vitest";
-import type { CriteriaPlaylistSimple } from "@behindthemusictree/app-kit/genre-tree";
+import type { GenreSelectionCount, GenreSelectionNode } from "@behindthemusictree/app-kit/genre-tree";
 import { toTreeNodes } from "./toTreeNodes";
 
-const playlist = (uuid: string) =>
-  ({
-    uuid,
-    name: uuid,
-    parent: null,
-    criteria: { uuid: `c-${uuid}`, side: null, wikidataId: null },
-    isUmbrella: false,
-    tracksCount: 1,
-    genreOnlyTracksCount: 1,
-    genreAndSubgenresTracksCount: { all: 1 },
-  }) as unknown as CriteriaPlaylistSimple;
+const ROCK = "00000000-0000-4000-8000-000000000002";
+const PUNK = "00000000-0000-4000-8000-000000000003";
 
-describe("toTreeNodes muted", () => {
-  const playlists = [playlist("a"), playlist("b")];
-
-  it("mutes nothing without a footprint", () => {
-    expect(toTreeNodes(playlists, "songs").map((node) => node.muted)).toEqual([undefined, undefined]);
-  });
-
-  it("mutes every node outside the footprint", () => {
-    expect(toTreeNodes(playlists, "songs", new Set(["a"])).map((node) => node.muted)).toEqual([false, true]);
-  });
+const genre = (overrides: Partial<GenreSelectionNode>): GenreSelectionNode => ({
+  uuid: ROCK,
+  name: "Rock",
+  treeName: "global",
+  displayParentId: null,
+  rootId: null,
+  scene: null,
+  isUnacceptedRoot: false,
+  tmtId: null,
+  side: "core",
+  isUmbrella: false,
+  wikidataId: "Q11399",
+  viewsCount: 900,
+  ...overrides,
 });
 
-describe("toTreeNodes fields", () => {
-  it("maps every node field the renderers read", () => {
-    const umbrella = {
-      ...playlist("u"),
-      parent: { uuid: "a" },
-      criteria: { uuid: "c-u", side: "left", wikidataId: "Q1" },
-      isUmbrella: true,
-      scene: "commercial",
-    } as unknown as CriteriaPlaylistSimple;
-    const detached = { ...playlist("d"), criteria: null } as unknown as CriteriaPlaylistSimple;
+const counts = new Map<string | null, GenreSelectionCount>([[ROCK, { genreId: ROCK, catalogueCount: 3, playableCount: 2 }]]);
 
-    expect(toTreeNodes([umbrella, detached], "songs")).toEqual([
-      { id: "u", parentId: "a", name: "u", itemCount: 1, actionable: true, detached: false, side: "left", wikidataId: "Q1", umbrella: true, scene: "commercial", muted: undefined },
-      { id: "d", parentId: null, name: "d", itemCount: 1, actionable: false, detached: true, side: undefined, wikidataId: null, umbrella: false, scene: undefined, muted: undefined },
-    ]);
+describe("toTreeNodes", () => {
+  it("maps a genre to a tree node keyed by its uuid", () => {
+    const [node] = toTreeNodes([genre({ displayParentId: ROCK, uuid: PUNK, name: "Punk", isUmbrella: true, scene: "underground" })], counts, "songs");
+    expect(node).toMatchObject({ id: PUNK, parentId: ROCK, name: "Punk", umbrella: true, scene: "underground", wikidataId: "Q11399" });
+  });
+
+  it("sizes by the catalogue count for the songs metric and by views otherwise", () => {
+    expect(toTreeNodes([genre({})], counts, "songs")[0].itemCount).toBe(3);
+    expect(toTreeNodes([genre({})], counts, "views")[0].itemCount).toBe(900);
+  });
+
+  it("keeps a root side, and leaves it unset when grow sends none", () => {
+    expect(toTreeNodes([genre({ side: "pop" })], counts, "songs")[0].side).toBe("pop");
+    expect(toTreeNodes([genre({ side: null })], counts, "songs")[0].side).toBeUndefined();
+  });
+
+  it("mutes the nodes outside the artist's footprint only when a footprint is given", () => {
+    const nodes = [genre({}), genre({ uuid: PUNK })];
+    expect(toTreeNodes(nodes, counts, "songs").map((node) => node.muted)).toEqual([undefined, undefined]);
+    expect(toTreeNodes(nodes, counts, "songs", new Set([ROCK])).map((node) => node.muted)).toEqual([false, true]);
+  });
+
+  it("fails on a scene the renderer does not know", () => {
+    expect(() => toTreeNodes([genre({ scene: "mainstream" })], counts, "songs")).toThrow();
   });
 });

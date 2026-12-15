@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 
-import type { ReparentCandidate } from "@behindthemusictree/app-kit/genre-tree";
+import type { GenreSelectionNode } from "@behindthemusictree/app-kit/genre-tree";
+import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
 
 const { useUpdateGenreMock, mutateMock } = vi.hoisted(() => ({ useUpdateGenreMock: vi.fn(), mutateMock: vi.fn() }));
 
@@ -12,13 +13,20 @@ vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
 
 import ChangeParentPopup from "./ChangeParentPopup";
 
-const makeGenre = (uuid: string, name: string, parent?: { uuid: string; name: string }) =>
-  ({ uuid, name, parent: parent ?? null, root: { uuid: "root" }, criteria: { uuid: `c-${uuid}` } }) as unknown as ReparentCandidate;
+const ROCK = makeGenreUuid("rock");
+const JAZZ = makeGenreUuid("jazz");
+const BLUES = makeGenreUuid("blues");
+const SOUL = makeGenreUuid("soul");
 
-const rock = makeGenre("rock", "Rock");
-const jazz = makeGenre("jazz", "Jazz", { uuid: "rock", name: "Rock" });
-const blues = makeGenre("blues", "Blues");
-const soul = makeGenre("soul", "Soul");
+const makeGenre = (uuid: string, name: string, displayParentId: string | null = null): GenreSelectionNode => ({
+  uuid, name, treeName: "global", displayParentId, rootId: null, scene: null, isUnacceptedRoot: false,
+  tmtId: null, side: null, isUmbrella: false, wikidataId: null, viewsCount: 0,
+} as GenreSelectionNode);
+
+const rock = makeGenre(ROCK, "Rock");
+const jazz = makeGenre(JAZZ, "Jazz", ROCK);
+const blues = makeGenre(BLUES, "Blues");
+const soul = makeGenre(SOUL, "Soul");
 const getBackendBaseUrl = () => "https://b.example.com";
 
 const mockMutation = (overrides: Partial<{ isPending: boolean; formErrors: { field: string; message: string }[] }> = {}) =>
@@ -28,8 +36,8 @@ const renderPopup = (overrides: Partial<React.ComponentProps<typeof ChangeParent
   const onClose = vi.fn();
   render(
     <ChangeParentPopup
-      genrePlaylist={jazz}
-      genrePlaylists={[rock, jazz, blues, soul]}
+      node={jazz}
+      nodes={[rock, jazz, blues, soul]}
       scope="reference"
       getBackendBaseUrl={getBackendBaseUrl}
       onClose={onClose}
@@ -51,7 +59,7 @@ describe("ChangeParentPopup", () => {
   });
 
   it("shows none when the genre has no parent", () => {
-    renderPopup({ genrePlaylist: rock });
+    renderPopup({ node: rock });
     expect(screen.getByText("Current parent: none")).toBeInTheDocument();
   });
 
@@ -87,7 +95,7 @@ describe("ChangeParentPopup", () => {
 
     expect(useUpdateGenreMock).toHaveBeenCalledWith("reference", getBackendBaseUrl);
     expect(mutateMock).toHaveBeenCalledWith(
-      { uuid: "c-jazz", data: { parent: "c-blues" } },
+      { uuid: JAZZ, data: { parent: BLUES } },
       { onSuccess: expect.any(Function) },
     );
     mutateMock.mock.calls[0][1].onSuccess();
@@ -100,7 +108,7 @@ describe("ChangeParentPopup", () => {
       fireEvent.mouseDown(within(screen.getByRole("dialog")).getByRole("option", { name: "Blues" }));
     };
 
-    it("reports genre uuids, not playlist uuids, once the update succeeds", () => {
+    it("reports genre uuids once the update succeeds", () => {
       const onParentChanged = vi.fn();
       renderPopup({ onParentChanged });
       pickBlues();
@@ -108,23 +116,23 @@ describe("ChangeParentPopup", () => {
       expect(onParentChanged).not.toHaveBeenCalled();
       mutateMock.mock.calls[0][1].onSuccess();
 
-      expect(onParentChanged).toHaveBeenCalledWith({ genre: "c-jazz", from: "c-rock", to: "c-blues" });
+      expect(onParentChanged).toHaveBeenCalledWith({ genre: JAZZ, from: ROCK, to: BLUES });
     });
 
     it("reports a null origin for a root genre", () => {
       const onParentChanged = vi.fn();
-      renderPopup({ genrePlaylist: blues, onParentChanged });
+      renderPopup({ node: blues, onParentChanged });
       fireEvent.change(screen.getByPlaceholderText("Search a new parent…"), { target: { value: "So" } });
       fireEvent.mouseDown(within(screen.getByRole("dialog")).getByRole("option", { name: "Soul" }));
       mutateMock.mock.calls[0][1].onSuccess();
 
-      expect(onParentChanged).toHaveBeenCalledWith({ genre: "c-blues", from: null, to: "c-soul" });
+      expect(onParentChanged).toHaveBeenCalledWith({ genre: BLUES, from: null, to: SOUL });
     });
   });
 
   describe("Make root", () => {
     it("is hidden for a root genre", () => {
-      renderPopup({ genrePlaylist: blues });
+      renderPopup({ node: blues });
       expect(screen.queryByRole("button", { name: "Make root" })).not.toBeInTheDocument();
     });
 
@@ -138,12 +146,12 @@ describe("ChangeParentPopup", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
       expect(mutateMock).toHaveBeenCalledWith(
-        { uuid: "c-jazz", data: { parent: null } },
+        { uuid: JAZZ, data: { parent: null } },
         { onSuccess: expect.any(Function) },
       );
       mutateMock.mock.calls[0][1].onSuccess();
       expect(onClose).toHaveBeenCalledTimes(1);
-      expect(onParentChanged).toHaveBeenCalledWith({ genre: "c-jazz", from: "c-rock", to: null });
+      expect(onParentChanged).toHaveBeenCalledWith({ genre: JAZZ, from: ROCK, to: null });
     });
 
     it("goes back without mutating", () => {

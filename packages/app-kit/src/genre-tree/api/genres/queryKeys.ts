@@ -1,6 +1,6 @@
 import type { GenreUuid } from "../../schemas/ids";
 import type { GenreSearchParams } from "../../schemas/reference";
-import type { Scope } from "../../../transport/lib/scope";
+import type { GenreScope } from "../../lib/reference-scope";
 import type { GenreSelection } from "../../lib/genre-selection";
 
 export const genreQueryKeys = {
@@ -27,11 +27,11 @@ export const genreSearchQueryKeys = {
 
 export const genreSelectionQueryKeys = {
   all: ["genreSelection"] as const,
-  scope: (scope: Scope) => ["genreSelection", scope] as const,
-  tree: (scope: Scope, baseUrl: string) => ["genreSelection", scope, baseUrl, "tree"] as const,
-  counts: (scope: Scope, baseUrl: string, selection: GenreSelection | null) =>
+  scope: (scope: GenreScope) => ["genreSelection", scope] as const,
+  tree: (scope: GenreScope, baseUrl: string) => ["genreSelection", scope, baseUrl, "tree"] as const,
+  counts: (scope: GenreScope, baseUrl: string, selection: GenreSelection | null) =>
     ["genreSelection", scope, baseUrl, "counts", selection] as const,
-  groupedCounts: (scope: Scope, baseUrl: string, artistUuid: string | null) =>
+  groupedCounts: (scope: GenreScope, baseUrl: string, artistUuid: string | null) =>
     ["genreSelection", scope, baseUrl, "groupedCounts", artistUuid] as const,
 };
 

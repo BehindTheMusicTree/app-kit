@@ -2,7 +2,6 @@
 
 import { useMemo, type ReactNode, type ComponentProps } from "react";
 import {
-  GenreNodeAncestors,
   GenreNodeAncestryGraph,
   GenreNodeFamily,
   getGenreTreeColor,
@@ -21,24 +20,21 @@ import {
   genreMusicCount,
   GenrePlaylistSummarySchema,
   GenreCatalogueCountsSchema,
-  CriteriaMinimumSchema,
-  type CriteriaPlaylistSimple,
-  type CriteriaDetailed,
   type CriteriaOverview,
+  type GenreScope,
   type GenreUuid,
   GenreUuidSchema,
 } from "@behindthemusictree/app-kit/genre-tree";
-import type { Scope } from "@behindthemusictree/app-kit/transport";
 
 import { GenreOverviewDetailPanel } from "./GenreOverviewDetailPanel";
 import { GenreInfoPanelBody, type GenreInfoPanelBodyProps } from "./GenreInfoPanelBody";
 import type { GenreTreeShareTarget } from "./share";
-import { useGenrePlaylistPlayback } from "./playlist-tree/useGenrePlaylistPlayback";
+import { useGenreSelectionPlayback, type GenreSelectionPlayback } from "./playlist-tree/useGenreSelectionPlayback";
 
 export type GenreDetailPanelProps<O extends CriteriaOverview> = {
   /** May be a raw URL value: one that names no genre renders "Genre not found". */
   genreUuid: string;
-  scope: Scope;
+  scope: GenreScope;
   getBackendBaseUrl: () => string;
   onClose: () => void;
   /** Fired with the uuid of a family or ancestor chip the user picked. */
@@ -61,7 +57,7 @@ export type GenreDetailPanelProps<O extends CriteriaOverview> = {
 // Relatives from the detail endpoint carry no song count, so the family dots share one size.
 const RELATIVE_ITEM_COUNT = 1;
 
-/** A relative as either scope serves it: the generated reference one has no side and a plain uuid. */
+/** A relative of the genre as the reference detail serves it. */
 type GenreRelative = { uuid: string; name: string; side?: "core" | "pop" | null; wikidataId?: string | null };
 
 function toNode(genre: GenreRelative, parentId: string | null): GenreTreeNode {
@@ -77,14 +73,13 @@ function toNode(genre: GenreRelative, parentId: string | null): GenreTreeNode {
 
 type GenreDetailContentOptions<O extends CriteriaOverview> = {
   genreUuid: string | null;
-  scope: Scope;
+  scope: GenreScope;
   getBackendBaseUrl: () => string;
   onSelectGenre: (uuid: GenreUuid) => void;
   extras?: GenreInfoPanelBodyProps<O>["extras"];
   band?: Partial<GenreInfoPanelBodyProps<O>["band"]>;
-  playback?: GenreInfoPanelBodyProps<O>["playback"];
+  playback?: GenreSelectionPlayback;
   trailing?: ReactNode;
-  genrePlaylist?: CriteriaPlaylistSimple;
   expanded?: boolean;
   /** How the mounted tree draws this genre and its relatives, by genre uuid; genres it omits fall back to the root color. */
   treeStyles?: ReadonlyMap<GenreUuid, GenreNodeStyle>;
@@ -92,11 +87,11 @@ type GenreDetailContentOptions<O extends CriteriaOverview> = {
 
 /** Shared entity data and content; the host owns the panel shell and placement. */
 export function useGenreDetailContent<O extends CriteriaOverview>({
-  genreUuid, scope, getBackendBaseUrl, onSelectGenre, extras, band, playback: hostPlayback, trailing, genrePlaylist: hostPlaylist, expanded, treeStyles,
+  genreUuid, scope, getBackendBaseUrl, onSelectGenre, extras, band, playback: hostPlayback, trailing, expanded, treeStyles,
 }: GenreDetailContentOptions<O>) {
   const result = useFetchGenreDetail(genreUuid, scope, getBackendBaseUrl);
   const detail = result.status === "success" ? result.genre : undefined;
-  const defaultPlayback = useGenrePlaylistPlayback({ scope, genrePlaylists: [], artist: extras?.artist });
+  const defaultPlayback = useGenreSelectionPlayback({ scope, artist: extras?.artist });
   const playback = hostPlayback ?? defaultPlayback;
 
   const view = useMemo(() => {
@@ -109,8 +104,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
       ...relativeStyle(genre),
     });
     const own = treeStyles?.get(detail.uuid as GenreUuid) ?? { fill: rootColor, textColor: getTextColorOnFill(rootColor) };
-    const personalAncestors = scope === "me" ? [...detail.ascendants].sort((a, b) => b.degree - a.degree) : [];
-    const referenceAncestry = scope === "reference" && "ancestorEdges" in detail && detail.ancestorEdges.length > 0 ? {
+    const referenceAncestry = detail.ancestorEdges.length > 0 ? {
       nodes: [
         { id: detail.uuid, name: detail.name, ...own },
         ...detail.ascendants.map(({ ascendant }) => ({ id: ascendant.uuid, name: ascendant.name, ...relativeStyle(ascendant) })),
@@ -122,19 +116,16 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
         id: detail.uuid,
         parentId: detail.parent?.uuid ?? null,
         name: detail.name,
-        itemCount: scope === "reference" ? genreMusicCount(detail.criteriaPlaylist ? GenrePlaylistSummarySchema.parse(detail.criteriaPlaylist) : GenreCatalogueCountsSchema.parse(detail.catalogue)) : detail.tracksCount,
+        itemCount: genreMusicCount(detail.criteriaPlaylist ? GenrePlaylistSummarySchema.parse(detail.criteriaPlaylist) : GenreCatalogueCountsSchema.parse(detail.catalogue)),
         wikidataId: detail.wikidataId,
       } satisfies GenreTreeNode,
       fill: own.fill,
       textColor: own.textColor,
       parentNode: detail.parent ? relative(detail.parent, null) : null,
       childNodes: detail.children.map((child) => relative(child, detail.uuid)),
-      personalAncestorNodes: personalAncestors.map(({ ascendant }, index) =>
-        relative(ascendant, index === 0 ? null : personalAncestors[index - 1].ascendant.uuid),
-      ),
       referenceAncestry,
     };
-  }, [detail, scope, treeStyles]);
+  }, [detail, treeStyles]);
 
   if (result.status === "not-found") return {
     name: null,
@@ -167,15 +158,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
       onSelectNode={selectGenre}
     />
   );
-  const ancestors = scope === "me" ? (
-    <GenreNodeAncestors
-      node={view.node}
-      fill={view.fill}
-      textColor={view.textColor}
-      ancestorNodes={view.personalAncestorNodes}
-      onSelectNode={selectGenre}
-    />
-  ) : view.referenceAncestry && (
+  const ancestors = view.referenceAncestry && (
     <GenreNodeAncestryGraph currentId={view.node.id} {...view.referenceAncestry} onSelectNode={selectGenre} />
   );
 
@@ -188,8 +171,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
       <GenreInfoPanelBody<O>
         family={<>{family}{!expanded && ancestors}</>}
         genreUuid={detail.uuid as GenreUuid}
-        genrePlaylist={hostPlaylist ?? (detail.criteriaPlaylist === null ? null : scope === "reference" ? { ...GenrePlaylistSummarySchema.parse(detail.criteriaPlaylist), criteria: CriteriaMinimumSchema.parse(detail) } : { ...(detail.criteriaPlaylist as NonNullable<CriteriaDetailed["criteriaPlaylist"]>), criteria: CriteriaMinimumSchema.parse(detail), tracksCount: detail.tracksCount })}
-        catalogue={detail.catalogue && GenreCatalogueCountsSchema.parse(detail.catalogue)}
+        playDetail={detail.catalogue ? GenreCatalogueCountsSchema.parse(detail.catalogue) : null}
         wikidataId={detail.wikidataId}
         scope={scope}
         getBackendBaseUrl={getBackendBaseUrl}

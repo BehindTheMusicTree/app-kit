@@ -1,15 +1,15 @@
 /**
- * Trimmed from grow-the-music-tree-frontend's original `TrackListOrigin.ts`: dropped
- * `TrackListOriginFromPlaylist` (Spotify-library playlist origin, backed by a `PlaylistDetailed`
- * schema that's part of grow's separate Spotify-library feature, out of scope for this package).
- * Kept origins: a single track, a genre playlist, and an artist (their playable songs,
- * paged through `playNewTrackListFromArtist`).
+ * Track-list origins: a single track, a genre selection (genre UUID or `genreless`, optionally
+ * scoped to an artist), a genre catalogue, a genre playlist, and an artist's playable songs
+ * (paged through `playNewTrackListFromArtist`).
  */
 import type { GenreMusicSelection } from "../lib/genre-music-selection";
+import type { GenreSelection, GenreSelectionMode, GenreSelectionOrdering } from "../lib/genre-selection";
 import { TrackBase } from "../schemas/track/base";
 import { CriteriaPlaylistMinimum } from "../schemas/criteria-playlist/minimum";
 import type { GenreUuid } from "../schemas/ids";
 import { Scope } from "../../transport/lib/scope";
+import type { GenreScope } from "../lib/reference-scope";
 import { TrackListOriginType } from "./TrackListOriginType";
 
 export default class TrackListOrigin {
@@ -64,10 +64,27 @@ export class TrackListOriginFromArtist extends TrackListOrigin {
   }
 }
 
+/** A genre's songs as a selection (genre UUID or `genreless`, coverage, subgenres); the cursor pages it. */
+export class TrackListOriginFromGenreSelection extends TrackListOrigin {
+  declare public scope: GenreScope;
+  constructor(
+    public selection: GenreSelection,
+    scope: GenreScope,
+    public mode: GenreSelectionMode,
+    label: string,
+    public ordering?: GenreSelectionOrdering,
+    /** Start track (`from`), kept so the first page stays the one the user asked for. */
+    public from?: string,
+  ) {
+    super(TrackListOriginType.GENRE_SELECTION, label, selection.genre, scope);
+  }
+}
+
 export class TrackListOriginFromGenreCatalogue extends TrackListOrigin {
+  declare public scope: GenreScope;
   constructor(
     public genre: { uuid: GenreUuid; name: string },
-    scope: Scope,
+    scope: GenreScope,
     public from?: string,
     public selection?: GenreMusicSelection,
   ) {

@@ -1,43 +1,36 @@
 import { describe, it, expect } from "vitest";
 import type { GenreNodeRelations } from "@behindthemusictree/genre-tree-view";
-import type { CriteriaPlaylistSimple } from "@behindthemusictree/app-kit/genre-tree";
+import { GenreUuidSchema } from "@behindthemusictree/app-kit/genre-tree";
 import { toGenreNodeStyles } from "./toGenreNodeStyles";
 
-const playlist = (uuid: string, criteriaUuid: string | null) =>
-  ({ uuid, name: uuid, criteria: criteriaUuid ? { uuid: criteriaUuid } : null }) as unknown as CriteriaPlaylistSimple;
+const POP = "00000000-0000-4000-8000-000000000001";
+const ROCK = "00000000-0000-4000-8000-000000000002";
+const DANCE = "00000000-0000-4000-8000-000000000003";
+
 const node = (id: string) => ({ id, parentId: null, name: id, itemCount: 1 });
 const drawn = (id: string, fill: string) => ({ node: node(id), fill, textColor: "#000000" });
 
 describe("toGenreNodeStyles", () => {
-  const playlists = [playlist("pl-pop", "g-pop"), playlist("pl-dance", "g-dance"), playlist("pl-detached", null)];
-
-  it("keys the styles by genre uuid, not by the playlist uuid of the tree node", () => {
-    const relations = {
-      ...drawn("pl-pop", "#111111"),
-      parentNode: null,
-      childNodes: [drawn("pl-dance", "#222222")],
-      ancestorNodes: [],
-    } as unknown as GenreNodeRelations;
-
-    const styles = toGenreNodeStyles(relations, playlists);
-
-    expect(styles.get("g-pop" as never)).toEqual({ fill: "#111111", textColor: "#000000" });
-    expect(styles.get("g-dance" as never)).toEqual({ fill: "#222222", textColor: "#000000" });
-    expect(styles.has("pl-pop" as never)).toBe(false);
+  it("returns an empty map without relations", () => {
+    expect(toGenreNodeStyles(null).size).toBe(0);
   });
 
-  it("skips detached playlists, which have no genre", () => {
+  it("keys each drawn genre (selected, parent, children, ancestors) by its genre uuid", () => {
     const relations = {
-      ...drawn("pl-pop", "#111111"),
-      parentNode: drawn("pl-detached", "#333333"),
-      childNodes: [],
-      ancestorNodes: [],
-    } as unknown as GenreNodeRelations;
-
-    expect(toGenreNodeStyles(relations, playlists).size).toBe(1);
+      ...drawn(POP, "#111111"),
+      parentNode: drawn(ROCK, "#222222"),
+      childNodes: [drawn(DANCE, "#333333")],
+      ancestorNodes: [drawn(ROCK, "#222222")],
+    } as GenreNodeRelations;
+    const styles = toGenreNodeStyles(relations);
+    expect(styles.get(GenreUuidSchema.parse(POP))).toEqual({ fill: "#111111", textColor: "#000000" });
+    expect(styles.get(GenreUuidSchema.parse(ROCK))).toEqual({ fill: "#222222", textColor: "#000000" });
+    expect(styles.get(GenreUuidSchema.parse(DANCE))).toEqual({ fill: "#333333", textColor: "#000000" });
+    expect(styles.size).toBe(3);
   });
 
-  it("is empty without a mounted tree", () => {
-    expect(toGenreNodeStyles(null, playlists).size).toBe(0);
+  it("skips a drawn entry whose id is not a genre uuid", () => {
+    const relations = { ...drawn(POP, "#111111"), parentNode: drawn("pl-not-a-uuid", "#222222"), childNodes: [], ancestorNodes: [] } as GenreNodeRelations;
+    expect([...toGenreNodeStyles(relations).keys()]).toEqual([GenreUuidSchema.parse(POP)]);
   });
 });

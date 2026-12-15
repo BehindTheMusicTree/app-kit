@@ -26,7 +26,7 @@ import { useGenreTreeViewState, useGenreSearch } from "@behindthemusictree/app-k
 - `auth` — session context, code-exchange core, logout, `useAuthCallback`
 - `popup` — popup context and state, `useConnectivityErrorPopup`, `useTrackUpload`
 - `player` — generic `PlayerTrack`-based playback context (consumer supplies `loadTrack`)
-- `genre-tree` — scope-parameterized (`"me" | "reference"`) schemas, data hooks, track-list
+- `genre-tree` — reference-scoped genre schemas, data hooks (`GenreScope`), track-list
   providers, and the `useGenreTreeViewState` / `useGenreSearch` hooks
 
 Pieces are decoupled from any single app: `PlayerProvider` takes an injected `loadTrack`,
@@ -45,14 +45,13 @@ Consumers must upgrade the `grow-api` peer and use a compatible Grow backend bef
 this version of app-kit. Reference genre lists, search results, details, detail roots and genre
 playlist criteria require `tmtId` (nullable). Details and their parent and child entries require
 `isOverview`. Reference details also require `ancestorEdges`: an empty array identifies a root.
-The `me` detail contract is unchanged.
 
 ## Genre selection
 
 `useVisibleGenres` combines `genres/tree/` with grouped catalogue and playable counts.
 For an artist, wait for `focusUuids` before rendering the filtered tree: `undefined` means
-no focus is available yet, while an empty set means no matching genres. Gate `me` views
-on authentication because a disabled tree without data stays pending. `useGenreSelectionCounts`
+no focus is available yet, while an empty set means no matching genres. The reference tree needs
+no session. `useGenreSelectionCounts`
 loads counts for a single selection without a playlist ID.
 
 ## Genre music summaries
@@ -66,10 +65,10 @@ existing count contract.
 `GenreMusicSelection` selects `genreOnly` or `genreAndSubgenres` with a subgenre scope. Use
 `genreMusicCount` for the corresponding count and `genreMusicQueryParams` for API parameters.
 Reference playback defaults to global subgenres for global genres and all subgenres for
-regional genres. Playlist playback intersects actual members, including when filtered by artist;
-the detail panel's song list describes the catalogue. Catalogue row playback uses
-`playNewTrackListFromGenreCatalogue` (or the artist catalogue when filtered), so a playable
-catalogue song need not belong to the genre playlist. Country availability can further restrict
+regional genres. Genre playback goes through `playNewTrackListFromGenreSelection(selection, "reference", { label,
+ordering?, startSongUuid? })`. Its list and queue read the same `library/songs/selection/` endpoint:
+the catalogue without a filter, only playable songs with `playable=true`. Counts come from
+`genres/selection-counts/`. A selection filtered by artist carries `artistUuid`. Country availability can further restrict
 the playback queue without changing global counts.
 
 ## Development

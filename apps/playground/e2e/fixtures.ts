@@ -19,18 +19,14 @@ const popAncestry = {
     { parentUuid: left.uuid, childUuid: pop }, { parentUuid: right.uuid, childUuid: pop },
   ],
 };
-const playlists = genres.map((genre, index) => {
-  const uuid = `20000000-0000-4000-8000-00000000000${index + 1}`;
-  const criteria = { ...genre, wikidataId: null, parent: null, createdOn: "2026-01-01T00:00:00Z", side: "core", treeName: "global",
-    primaryParents: [], secondaryParents: [] };
-  return { uuid, name: genre.name, criteria, root: { uuid, name: genre.name }, parent: null,
-    tracksCount: 0, songsCount: 0, ...counts, catalogue: counts, viewsCount: 0, isUnacceptedRoot: false,
-    isUmbrella: false, scene: null, createdOn: "2026-01-01T00:00:00Z", updatedOn: null };
-});
+const treeNodes = genres.map((genre) => ({ uuid: genre.uuid, name: genre.name, treeName: "global", displayParentId: null,
+  rootId: genre.uuid, scene: null, isUnacceptedRoot: false, tmtId: null, side: null, isUmbrella: false, wikidataId: null, viewsCount: 0 }));
+const selectionTree = { revision: "00000000-0000-4000-8000-000000000010", nodes: treeNodes, edges: [] };
+const groupedCounts = { results: genres.map((genre) => ({ genreId: genre.uuid, catalogueCount: 0, playableCount: 0 })) };
 const image = { url: "https://images.test/cover.svg", pageUrl: "https://commons.wikimedia.org/wiki/File:Fixture.jpg",
   author: "Fixture photographer", license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/" };
 const searchGenres = genres.map((genre, index) => ({ ...genre, wikidataId: null, treeName: "global",
-  genrePlaylistUuid: playlists[index].uuid, root: genre, isUmbrella: false, viewsCount: 0 }));
+  root: genre, isUmbrella: false, viewsCount: 0 }));
 const emptyPage = { overallTotal: 0, results: [], page: 1, pageSize: 50, totalPages: 0, next: null, previous: null };
 
 export const test = base.extend<{ fixtureApi: void }>({
@@ -44,7 +40,8 @@ export const test = base.extend<{ fixtureApi: void }>({
       const url = new URL(route.request().url());
       const path = url.pathname.replace("/api/grow-prototype-proxy/", "");
       let data: unknown;
-      if (path === "genre-playlists/tree/") data = playlists;
+      if (path === "genres/tree/") data = selectionTree;
+      else if (path === "genres/selection-counts/grouped/") data = groupedCounts;
       else if (path === "regions/map/genres/") data = [];
       else if (path === "genres/search/") data = searchGenres.filter((genre) => genre.name.toLowerCase().includes((url.searchParams.get("q") ?? "").toLowerCase()));
       else if (path === "artists/search/") data = [];
@@ -64,7 +61,7 @@ export const test = base.extend<{ fixtureApi: void }>({
             side: null, essentialSongs: [], image: genre.uuid === pop ? image : null,
           } : { ...genre, isOverview: false, summary: null, children: [],
             ...(genre.uuid === pop ? popAncestry : { parent: null, ascendants: [], ancestorEdges: [], root: { ...genre, wikidataId: null } }),
-            catalogue: counts, criteriaPlaylist: { uuid: playlists[genres.indexOf(genre)].uuid, name: genre.name, ...counts }, essentialSongs: [], tracksCount: 0, updatedOn: null,
+            catalogue: counts, essentialSongs: [], tracksCount: 0, updatedOn: null,
             side: null, createdOn: "2026-01-01T00:00:00Z", wikidataId: null };
         } else {
           unexpected.push(`${route.request().method()} ${path}${url.search}`);

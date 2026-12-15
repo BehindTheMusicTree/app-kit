@@ -2,20 +2,20 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
-import { Scope } from "../transport/lib/scope";
-import { CriteriaPlaylistSimple } from "./schemas/criteria-playlist/simple";
-import { GenreUuid } from "./schemas/ids";
+import type { GenreScope } from "./lib/reference-scope";
+import { GenreUuid, toGenreUuid } from "./schemas/ids";
 import { CriteriaOverview } from "./schemas/criteria/overview";
 import { usePrefetchGenreOverview } from "./useGenre";
-import { useVisibleGenrePlaylists } from "./useVisibleGenrePlaylists";
+import { useVisibleGenres } from "./useVisibleGenres";
+import type { GenreSelectionCount, GenreSelectionEdge, GenreSelectionNode } from "./useGenreSelection";
 import { hasMainstreamPopRoot } from "./lib/genre-playlist-helpers";
 
 const HOVER_PREFETCH_DELAY_MS = 100;
 
 export interface UseGenreTreeViewStateOptions<O extends CriteriaOverview = CriteriaOverview> {
-  scope: Scope;
+  scope: GenreScope;
   getBackendBaseUrl: () => string;
-  /** Projects this artist onto the tree (see `useVisibleGenrePlaylists`). */
+  /** Projects this artist onto the tree (see `useVisibleGenres`). */
   artistUuid?: string | null;
   /**
    * Entity selection is independent of the visible renderer nodes. It may be a raw URL value that names no
@@ -28,29 +28,27 @@ export interface UseGenreTreeViewStateOptions<O extends CriteriaOverview = Crite
 
 export interface UseGenreTreeViewStateResult {
   isLoading: boolean;
-  /** The tree failed to load and nothing is cached. `genrePlaylists` is empty, which is not "no genres". */
+  /** The tree failed to load and nothing is cached. `nodes` is empty, which is not "no genres". */
   isError: boolean;
   refetch: () => void;
-  /** True while the visible tree is being refreshed or re-projected; the previous tree stays in `genrePlaylists`. */
+  /** True while the visible tree is being refreshed or re-projected; the previous tree stays in `nodes`. */
   isFetching: boolean;
-  genrePlaylists: CriteriaPlaylistSimple[];
+  /** Visible genres: unaccepted roots and their subtrees are hidden. */
+  nodes: GenreSelectionNode[];
+  edges: GenreSelectionEdge[];
+  /** Grouped counts by genre UUID; a missing entry means those counts have not loaded (`null` is genreless). */
+  countsByGenreId: ReadonlyMap<string | null, GenreSelectionCount>;
   /** The open artist's footprint; undefined without an artist. Nodes outside it are rendered muted. */
   focusUuids: ReadonlySet<string> | undefined;
-  genrePlaylistByNodeId: Map<string, CriteriaPlaylistSimple>;
-  /** Playlists the tree may show: unaccepted roots and criteria-less playlists are hidden. */
-  visibleGenrePlaylists: CriteriaPlaylistSimple[];
   selectedGenreUuid: string | null;
-  selectedNodeId: string | null;
+  selectedNode: GenreSelectionNode | undefined;
   selectGenre: (genreUuid: GenreUuid | null) => void;
-  selectedGenrePlaylist: CriteriaPlaylistSimple | undefined;
   selectNode: (node: { id: string } | null) => void;
-  selectGenrePlaylist: (genrePlaylist: CriteriaPlaylistSimple) => void;
   clearSelection: () => void;
   /** False when the tree has no root named "Mainstream Pop"; the tree then cannot be rendered. */
   canShowPopCore: boolean;
   allowWheelRotation: boolean;
   toggleWheelRotation: () => void;
-  /** Moves the genre under a new parent. */
   /** Prefetches the hovered genre's overview once the pointer has rested briefly. */
   onNodeHover: (node: { id: string }) => void;
 }
@@ -69,33 +67,32 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
   const isSelectionControlled = controlledSelectedGenreUuid !== undefined;
   const selectedGenreUuid: string | null = isSelectionControlled ? controlledSelectedGenreUuid : internalSelectedGenreUuid;
   const selectGenre = useCallback(
-    (nodeId: GenreUuid | null) => {
-      if (!isSelectionControlled) setInternalSelectedGenreUuid(nodeId);
-      onSelectedGenreUuidChange?.(nodeId);
+    (genreUuid: GenreUuid | null) => {
+      if (!isSelectionControlled) setInternalSelectedGenreUuid(genreUuid);
+      onSelectedGenreUuidChange?.(genreUuid);
     },
     [isSelectionControlled, onSelectedGenreUuidChange],
   );
 
-  const { isLoading, isError, refetch, isFetching, genrePlaylists, focusUuids } = useVisibleGenrePlaylists({ scope, getBackendBaseUrl, artistUuid });
+  const visible = useVisibleGenres({ scope, getBackendBaseUrl, artistUuid });
+  const { isLoading, isError, isFetching, countsByGenreId, focusUuids, edges, refetch } = visible;
 
-  const genrePlaylistByNodeId = useMemo(() => new Map<string, CriteriaPlaylistSimple>(genrePlaylists.map((gp) => [gp.uuid, gp])), [genrePlaylists]);
+  // Unaccepted roots (and their subtrees) stay hidden until an admin accepts them.
+  const nodes = useMemo(() => {
+    const unacceptedRootIds = new Set(visible.nodes.filter((node) => node.isUnacceptedRoot).map((node) => node.uuid));
+    return visible.nodes.filter((node) => !node.isUnacceptedRoot && !(node.rootId !== null && unacceptedRootIds.has(node.rootId)));
+  }, [visible.nodes]);
+  const visibleUuids = useMemo(() => new Set(nodes.map((node) => node.uuid)), [nodes]);
 
-  const selectedGenrePlaylist = useMemo(
-    () => genrePlaylists.find((gp) => gp.criteria?.uuid === selectedGenreUuid),
-    [genrePlaylists, selectedGenreUuid],
-  );
-  const selectedNodeId = selectedGenrePlaylist?.uuid ?? null;
+  const selectedNode = useMemo(() => nodes.find((node) => node.uuid === selectedGenreUuid), [nodes, selectedGenreUuid]);
   const selectNode = useCallback((node: { id: string } | null) => {
     if (!node) selectGenre(null);
     else {
-      const genreUuid = genrePlaylistByNodeId.get(node.id)?.criteria?.uuid;
-      if (genreUuid) selectGenre(genreUuid);
+      const genreUuid = toGenreUuid(node.id);
+      if (genreUuid && visibleUuids.has(genreUuid)) selectGenre(genreUuid);
     }
-  }, [selectGenre, genrePlaylistByNodeId]);
+  }, [selectGenre, visibleUuids]);
   const clearSelection = useCallback(() => selectGenre(null), [selectGenre]);
-  const selectGenrePlaylist = useCallback((playlist: CriteriaPlaylistSimple) => {
-    if (playlist.criteria) selectGenre(playlist.criteria.uuid);
-  }, [selectGenre]);
 
   const prefetchGenreOverview = usePrefetchGenreOverview<O>(scope, getBackendBaseUrl, criteriaOverviewSchema);
   const hoverPrefetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -109,49 +106,33 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
   const onNodeHover = useCallback(
     (node: { id: string }) => {
       if (hoverPrefetchTimerRef.current) clearTimeout(hoverPrefetchTimerRef.current);
-      const genreUuid = genrePlaylistByNodeId.get(node.id)?.criteria?.uuid;
-      if (!genreUuid) return;
+      const genreUuid = toGenreUuid(node.id);
+      if (!genreUuid || !visibleUuids.has(genreUuid)) return;
       hoverPrefetchTimerRef.current = setTimeout(() => {
         void prefetchGenreOverview(genreUuid);
       }, HOVER_PREFETCH_DELAY_MS);
     },
-    [genrePlaylistByNodeId, prefetchGenreOverview],
+    [visibleUuids, prefetchGenreOverview],
   );
 
   const canShowPopCore = useMemo(
-    () =>
-      hasMainstreamPopRoot(
-        genrePlaylists.map((genrePlaylist) => ({
-          parentId: genrePlaylist.parent?.uuid ?? null,
-          name: genrePlaylist.name,
-        })),
-      ),
-    [genrePlaylists],
+    () => hasMainstreamPopRoot(nodes.map((node) => ({ parentId: node.displayParentId, name: node.name }))),
+    [nodes],
   );
-
-  // Unaccepted roots (and their subtrees) stay hidden until an admin accepts them. The tree has no
-  // place for criteria-less playlists (Genreless).
-  const visibleGenrePlaylists = useMemo(() => {
-    const unacceptedRootUuids = new Set(genrePlaylists.filter((gp) => gp.isUnacceptedRoot).map((gp) => gp.uuid));
-    const accepted = genrePlaylists.filter((gp) => !gp.isUnacceptedRoot && !unacceptedRootUuids.has(gp.root.uuid));
-    return accepted.filter((gp) => gp.criteria);
-  }, [genrePlaylists]);
 
   return {
     isLoading,
     isError,
     refetch: () => void refetch(),
     isFetching,
-    genrePlaylists,
+    nodes,
+    edges,
+    countsByGenreId,
     focusUuids,
-    genrePlaylistByNodeId,
-    visibleGenrePlaylists,
     selectedGenreUuid,
+    selectedNode,
     selectGenre,
-    selectedNodeId,
-    selectedGenrePlaylist,
     selectNode,
-    selectGenrePlaylist,
     clearSelection,
     canShowPopCore,
     allowWheelRotation,

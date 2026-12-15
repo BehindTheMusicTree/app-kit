@@ -21,13 +21,13 @@ vi.mock("./GenreInfoPanelBody", () => ({
   );
   },
 }));
-vi.mock("./playlist-tree/useGenrePlaylistPlayback", () => ({
-  useGenrePlaylistPlayback: () => ({ playing: null, play: vi.fn() }),
+vi.mock("./playlist-tree/useGenreSelectionPlayback", () => ({
+  useGenreSelectionPlayback: () => ({ playing: null, play: vi.fn() }),
 }));
 
 import { GenreDetailPanel, useGenreDetailContent } from "./GenreDetailPanel";
 import { getGenreTreeColor, getTextColorOnFill, TEXT_COLOR, tintSurface } from "@behindthemusictree/genre-tree-view";
-import { makeGenrePlaylistUuid, makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
+import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
 
 const root = { uuid: makeGenreUuid("root"), name: "World music", wikidataId: "Q1" };
 const west = { uuid: makeGenreUuid("west"), name: "Music of Western Europe" };
@@ -50,7 +50,6 @@ const detail = {
   ],
   root,
   children: [{ uuid: makeGenreUuid("brittany"), name: "Music of Brittany" }],
-  criteriaPlaylist: { uuid: makeGenrePlaylistUuid("p"), name: "Music of France", genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 4 } },
   catalogue: { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 4 } },
   tracksCount: 4,
 };
@@ -126,7 +125,8 @@ describe("GenreDetailPanel", () => {
   it("keeps entity metadata for artist-filtered playback outside the tree", () => {
     renderPanel({ extras: { artist: { uuid: "artist", name: "Artist" } } });
     expect(bodyMock).toHaveBeenLastCalledWith(expect.objectContaining({
-      genrePlaylist: expect.objectContaining({ criteria: expect.objectContaining({ uuid: detail.uuid }) }),
+      genreUuid: detail.uuid,
+      extras: expect.objectContaining({ artist: { uuid: "artist", name: "Artist" } }),
     }));
   });
 
@@ -185,8 +185,8 @@ describe("GenreDetailPanel", () => {
   });
 
 
-  it("opens a genre without a playlist and navigates by genre UUID", () => {
-    useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: { ...detail, criteriaPlaylist: null } });
+  it("opens a genre and navigates by genre UUID", () => {
+    useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: detail });
     const onSelectGenre = vi.fn();
     renderPanel({ onSelectGenre });
     expect(screen.getByRole("complementary", { name: detail.name })).toBeInTheDocument();

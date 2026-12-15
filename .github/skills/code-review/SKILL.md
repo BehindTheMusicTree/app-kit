@@ -17,9 +17,11 @@ against the rules below in addition to general correctness.
 - App-specific behavior (data hooks, routes, popups) must be injected via
   props/callbacks (e.g. `PlayerProvider`'s `loadTrack`,
   `AuthCallbackHandler`'s callback props), not imported directly.
-- `genre-tree` components must stay scope-parameterized
-  (`"me" | "reference"`). Flag any component that hardcodes assumptions for
-  one scope only.
+- `genre-tree` genre reads (trees, selection counts, catalogues, details,
+  overviews) take `GenreScope` (`reference` only) and must assert it before any
+  request. Flag any personal scope that reaches a genre read, or any fallback
+  from `me` to `reference`. Genre playlist endpoints and exports still accept
+  `Scope` until Grow #721 and #662 PR3 remove them.
 
 ## Export wiring (blocking)
 

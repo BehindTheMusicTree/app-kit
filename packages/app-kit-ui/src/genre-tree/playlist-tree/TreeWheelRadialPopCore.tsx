@@ -1,7 +1,5 @@
 "use client";
 
-import { genrePlaylistTrackCount } from "@behindthemusictree/app-kit/genre-tree";
-
 import { useCallback, useMemo, type ReactNode } from "react";
 import {
   GenreTreeWheelRadialPopCore,
@@ -14,13 +12,17 @@ import {
 
 import { usePlayer } from "@behindthemusictree/app-kit/player";
 
-import { TrackBase } from "@behindthemusictree/app-kit/genre-tree";
-
-import { CriteriaPlaylistSimple } from "@behindthemusictree/app-kit/genre-tree";
-import { CriteriaMinimum } from "@behindthemusictree/app-kit/genre-tree";
-import { Scope } from "@behindthemusictree/app-kit/transport";
+import {
+  TrackBase,
+  defaultGenreSelectionMusic,
+  toCriteriaMinimum,
+  type CriteriaMinimum,
+  type GenreSelectionCount,
+  type GenreSelectionNode,
+} from "@behindthemusictree/app-kit/genre-tree";
+import type { GenreScope } from "@behindthemusictree/app-kit/genre-tree";
 import type { HostPanelProps } from "./hostPanelProps";
-import { useGenrePlaylistPlayback, type GenrePlaylistPlayback } from "./useGenrePlaylistPlayback";
+import { useGenreSelectionPlayback, type GenreSelectionPlayback } from "./useGenreSelectionPlayback";
 import type { GenreTreeSizeMetric } from "./size-metric";
 import { toTreeNodes } from "./toTreeNodes";
 
@@ -39,9 +41,11 @@ export type GenreFocusProps =
     };
 
 export type GenrePlaylistTreeWheelRadialPopCoreProps<T extends TrackBase> = {
-  scope: Scope;
+  scope: GenreScope;
   className?: string;
-  genrePlaylists: CriteriaPlaylistSimple[];
+  nodes: GenreSelectionNode[];
+  /** Grouped counts by genre uuid; a missing entry means the counts have not loaded yet. */
+  countsByGenreId: ReadonlyMap<string | null, GenreSelectionCount>;
   handleGenreCreationAction: (parent: CriteriaMinimum | null) => void;
   handleGenreRenameAction: (genre: CriteriaMinimum) => void;
   additionalActions?: (node: GenreTreeNode) => GenreTreeAction[];
@@ -68,8 +72,8 @@ export type GenrePlaylistTreeWheelRadialPopCoreProps<T extends TrackBase> = {
   viewportRestore?: GenreTreeProps["viewportRestore"];
   /** Fires after a user-driven pan/zoom settles. */
   onViewportChange?: (viewport: GenreTreeViewport) => void;
-  /** What node play buttons play; defaults to each node's whole genre playlist. */
-  playback?: GenrePlaylistPlayback;
+  /** What node play buttons play; defaults to each node's own genre selection. */
+  playback?: GenreSelectionPlayback;
   /** The open artist's footprint; nodes outside it are drawn muted. */
   focusUuids?: ReadonlySet<string>;
 } & GenreFocusProps &
@@ -81,7 +85,8 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
   const {
     scope,
     className,
-    genrePlaylists,
+    nodes,
+    countsByGenreId,
     handleGenreCreationAction,
     handleGenreRenameAction,
     additionalActions,
@@ -105,47 +110,49 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
     onNodeStyleResolverChange: props.onNodeStyleResolverChange,
   };
   const { isPlaying, setIsPlaying } = usePlayer();
-  const defaultPlayback = useGenrePlaylistPlayback<T>({ scope, genrePlaylists });
+  const defaultPlayback = useGenreSelectionPlayback<T>({ scope });
   const { playing, play } = playback ?? defaultPlayback;
   const playingNodeId = playing?.uuid ?? null;
 
-  const nodes = useMemo(() => toTreeNodes(genrePlaylists, sizeMetric, props.focusUuids), [genrePlaylists, sizeMetric, props.focusUuids]);
+  const treeNodes = useMemo(
+    () => toTreeNodes(nodes, countsByGenreId, sizeMetric, props.focusUuids),
+    [nodes, countsByGenreId, sizeMetric, props.focusUuids],
+  );
 
   const handlePlayPause = useCallback(
     (nodeId: string) => {
-      const genrePlaylist = genrePlaylists.find((g) => g.uuid === nodeId);
-      if (!genrePlaylist) return;
+      const genre = nodes.find((node) => node.uuid === nodeId);
+      if (!genre) return;
 
       if (nodeId === playingNodeId) {
         setIsPlaying(!isPlaying);
         return;
       }
 
-      if (genrePlaylistTrackCount(genrePlaylist) === 0) {
-        return;
-      }
+      // A genre whose songs are not counted yet (or has none) has nothing to play.
+      if ((countsByGenreId.get(genre.uuid)?.catalogueCount ?? 0) === 0) return;
 
-      void play(genrePlaylist);
+      void play(genre, defaultGenreSelectionMusic(genre.treeName));
     },
-    [genrePlaylists, playingNodeId, isPlaying, setIsPlaying, play],
+    [nodes, countsByGenreId, playingNodeId, isPlaying, setIsPlaying, play],
   );
 
   const handleAddChild = useCallback(
     (parentId: string) => {
-      const genrePlaylist = genrePlaylists.find((g) => g.uuid === parentId);
-      if (!genrePlaylist?.criteria) return;
-      handleGenreCreationAction(genrePlaylist.criteria);
+      const genre = nodes.find((node) => node.uuid === parentId);
+      if (!genre) return;
+      handleGenreCreationAction(toCriteriaMinimum(genre));
     },
-    [genrePlaylists, handleGenreCreationAction],
+    [nodes, handleGenreCreationAction],
   );
 
   const handleRenameRequest = useCallback(
     (node: GenreTreeNode) => {
-      const genrePlaylist = genrePlaylists.find((g) => g.uuid === node.id);
-      if (!genrePlaylist?.criteria) return;
-      handleGenreRenameAction(genrePlaylist.criteria);
+      const genre = nodes.find((candidate) => candidate.uuid === node.id);
+      if (!genre) return;
+      handleGenreRenameAction(toCriteriaMinimum(genre));
     },
-    [genrePlaylists, handleGenreRenameAction],
+    [nodes, handleGenreRenameAction],
   );
 
   const handleDeleteRequest = useCallback((node: GenreTreeNode) => {
@@ -156,7 +163,7 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
 
   const treeProps = {
     className,
-    nodes,
+    nodes: treeNodes,
     playingNodeId,
     playState: isPlaying ? ("playing" as const) : ("paused" as const),
     onPlayPause: handlePlayPause,

@@ -4,7 +4,7 @@ import { Skeleton } from "@behindthemusictree/ui";
 import {
   useSong,
   type CriteriaMinimum,
-  type CriteriaPlaylistSimple,
+  type GenreSelectionNode,
   type RenderArtistLink,
 } from "@behindthemusictree/app-kit/genre-tree";
 import type { Scope } from "@behindthemusictree/app-kit/transport";
@@ -15,15 +15,15 @@ import type { OverlayPanel } from "../overlayPanel";
 /** How the song's genre is opened: through the loaded tree's playlists, or by the genre alone for a host without a tree. */
 export type SongGenreNavigation =
   | {
-      /** Root-to-leaf playlists of a genre in the loaded tree; empty when the tree doesn't hold it. */
-      getGenrePath: (genre: CriteriaMinimum) => CriteriaPlaylistSimple[];
-      onSelectGenrePlaylist: (genrePlaylist: CriteriaPlaylistSimple) => void;
+      /** Root-to-leaf nodes of a genre in the loaded tree; empty when the tree doesn't hold it. */
+      getGenrePath: (genre: CriteriaMinimum) => GenreSelectionNode[];
+      onSelectGenreNode: (node: GenreSelectionNode) => void;
       onSelectGenre?: never;
     }
   | {
       onSelectGenre: (genre: CriteriaMinimum) => void;
       getGenrePath?: never;
-      onSelectGenrePlaylist?: never;
+      onSelectGenreNode?: never;
     };
 
 export type SongPanelOptions = {
@@ -96,7 +96,7 @@ export function useSongPanel({
             {...(navigation.getGenrePath
               ? {
                   genrePath: song.genre ? navigation.getGenrePath(song.genre) : [],
-                  onSelectGenrePlaylist: navigation.onSelectGenrePlaylist,
+                  onSelectGenreNode: navigation.onSelectGenreNode,
                 }
               : { onSelectGenre: navigation.onSelectGenre })}
           />

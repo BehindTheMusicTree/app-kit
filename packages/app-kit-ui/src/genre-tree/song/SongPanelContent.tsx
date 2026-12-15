@@ -11,7 +11,7 @@ import {
   useSongHistory,
   useTrackList,
   type CriteriaMinimum,
-  type CriteriaPlaylistSimple,
+  type GenreSelectionNode,
   type RenderArtistLink,
   type SongDetailed,
 } from "@behindthemusictree/app-kit/genre-tree";
@@ -27,16 +27,16 @@ export type SongPanelContentProps = {
   renderArtistLink: RenderArtistLink;
 } & (
   | {
-      /** Root-to-leaf playlists of the song's genre in the loaded tree; empty when the tree doesn't hold it. */
-      genrePath: CriteriaPlaylistSimple[];
-      onSelectGenrePlaylist: (genrePlaylist: CriteriaPlaylistSimple) => void;
+      /** Root-to-leaf nodes of the song's genre in the loaded tree; empty when the tree doesn't hold it. */
+      genrePath: GenreSelectionNode[];
+      onSelectGenreNode: (node: GenreSelectionNode) => void;
       onSelectGenre?: never;
     }
   | {
       /** The genre alone opens, for a host without a tree. */
       onSelectGenre: (genre: CriteriaMinimum) => void;
       genrePath?: never;
-      onSelectGenrePlaylist?: never;
+      onSelectGenreNode?: never;
     }
 );
 
@@ -109,11 +109,11 @@ export default function SongPanelContent(props: SongPanelContentProps) {
         </button>
       ) : path ? (
         <span className="flex flex-wrap items-center gap-x-1">
-          {path.map((genrePlaylist, index) => (
-            <span key={genrePlaylist.uuid}>
+          {path.map((node, index) => (
+            <span key={node.uuid}>
               {index > 0 && <span aria-hidden="true">› </span>}
-              <button type="button" onClick={() => props.onSelectGenrePlaylist?.(genrePlaylist)} className="hover:underline">
-                {genrePlaylist.name}
+              <button type="button" onClick={() => props.onSelectGenreNode?.(node)} className="hover:underline">
+                {node.name}
               </button>
             </span>
           ))}

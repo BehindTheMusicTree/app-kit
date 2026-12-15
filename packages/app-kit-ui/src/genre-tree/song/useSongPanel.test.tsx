@@ -43,7 +43,7 @@ function Harness({ uuid, onSelectGenre = vi.fn(), genrePath = [rock, alt] }: { u
     getBackendBaseUrl: () => "/api",
     renderArtistLink: ({ name }) => name,
     getGenrePath: () => genrePath as never,
-    onSelectGenrePlaylist: onSelectGenre as never,
+    onSelectGenreNode: onSelectGenre as never,
     expanded: false,
     onExpandedChange: vi.fn(),
     onClose: vi.fn(),
