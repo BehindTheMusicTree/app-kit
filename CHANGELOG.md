@@ -3,6 +3,17 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [48.0.0](https://github.com/BehindTheMusicTree/app-kit/compare/v47.2.0...v48.0.0) (2026-12-15)
+
+
+### ⚠ BREAKING CHANGES
+
+* **genre-tree:** restrict genre reads to the reference scope ([#666](https://github.com/BehindTheMusicTree/app-kit/issues/666))
+
+### Features
+
+* **genre-tree:** restrict genre reads to the reference scope ([#666](https://github.com/BehindTheMusicTree/app-kit/issues/666)) ([c735144](https://github.com/BehindTheMusicTree/app-kit/commit/c73514489fe13ee920fa5e69a2ee288e7816bca3))
+
 ## [47.2.0](https://github.com/BehindTheMusicTree/app-kit/compare/v47.1.1...v47.2.0) (2026-12-15)
 
 
