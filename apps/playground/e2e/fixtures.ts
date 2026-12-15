@@ -47,7 +47,7 @@ export const test = base.extend<{ fixtureApi: void }>({
       else if (path === "genres/search/") data = searchGenres.filter((genre) => genre.name.toLowerCase().includes((url.searchParams.get("q") ?? "").toLowerCase()));
       else if (path === "artists/search/") data = [];
       else if (path === "library/songs/search/") data = [];
-      else if (path === "library/songs/") data = emptyPage;
+      else if (path === "library/songs/" || path === "library/songs/selection/") data = emptyPage;
       else if (path === `artists/${artistUuid}/genre-counts/`) data = [];
       else if (path === `artists/${artistUuid}/`) data = {
         uuid: artistUuid, name: "Cover Artist", musicbrainzArtistId: null, type: "person", country: null,
@@ -62,7 +62,7 @@ export const test = base.extend<{ fixtureApi: void }>({
             side: null, essentialSongs: [], image: genre.uuid === pop ? image : null,
           } : { ...genre, isOverview: false, summary: null, children: [],
             ...(genre.uuid === pop ? popAncestry : { parent: null, ascendants: [], ancestorEdges: [], root: { ...genre, wikidataId: null } }),
-            catalogue: counts, essentialSongs: [], tracksCount: 0, updatedOn: null,
+            catalogue: counts, criteriaPlaylist: { uuid: genre.uuid, name: genre.name, ...counts }, essentialSongs: [], tracksCount: 0, updatedOn: null,
             side: null, createdOn: "2026-01-01T00:00:00Z", wikidataId: null };
         } else {
           unexpected.push(`${route.request().method()} ${path}${url.search}`);

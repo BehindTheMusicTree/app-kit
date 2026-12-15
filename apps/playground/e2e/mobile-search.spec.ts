@@ -17,7 +17,7 @@ const tree = {
 const groupedCounts = { results: [{ genreId: genre.uuid, catalogueCount: 1, playableCount: 1 }] };
 const detail = {
   ...genre, wikidataId: null, isOverview: false, summary: "Jazz summary.", parent: null, root: { ...genre, wikidataId: null },
-  children: [], ascendants: [], ancestorEdges: [], catalogue: counts, essentialSongs: [], side: null,
+  children: [], ascendants: [], ancestorEdges: [], catalogue: counts, criteriaPlaylist: { uuid: "00000000-0000-4000-8000-000000000002", name: "Jazz", ...counts }, essentialSongs: [], side: null,
   tracksCount: 1, createdOn: "2026-01-01T00:00:00Z", updatedOn: null,
 };
 ReferenceGenreDetailedSchema.parse(detail);
@@ -45,6 +45,11 @@ async function openJazz(page: Page, width: number) {
         page: 1, pageSize: 20, totalPages: 0,
       },
     };
+    if (path === "/genres/selection-counts") {
+      const genreId = new URL(route.request().url()).searchParams.get("genre");
+      await route.fulfill({ json: { genreId, catalogueCount: 1, playableCount: 1 } });
+      return;
+    }
     if (!(path in responses)) {
       unexpectedRequests.push(path);
       await route.abort();
