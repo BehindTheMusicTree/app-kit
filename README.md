@@ -68,7 +68,9 @@ Reference playback defaults to global subgenres for global genres and all subgen
 regional genres. Genre playback goes through `playNewTrackListFromGenreSelection(selection, "reference", { label,
 ordering?, startSongUuid? })`. Its list and queue read the same `library/songs/selection/` endpoint:
 the catalogue without a filter, only playable songs with `playable=true`. Counts come from
-`genres/selection-counts/`. A selection filtered by artist carries `artistUuid`. Country availability can further restrict
+`genres/selection-counts/`. A selection filtered by artist carries `artistUuid`. The detail panel's play counts
+come from `useGenrePlayCounts`: one read per offered coverage, taking its `playableCount`, and `null` until all of
+them load (never a zero stand-in). Country availability can further restrict
 the playback queue without changing global counts.
 
 ## Development
