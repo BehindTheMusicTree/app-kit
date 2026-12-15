@@ -83,6 +83,8 @@ export function useGroupedGenreSelectionCounts(
  * A genre's playable counts per play coverage, in the shape the play actions take. The catalogue (from the detail)
  * only names which coverages the tree offers; each count is then read from the selection's playable songs, because
  * the catalogue includes songs that cannot play. Null until every offered coverage has loaded: never a zero stand-in.
+ * The queries refetch independently, so a render can combine responses from two moments: that mix is reported as
+ * null rather than thrown, and the next consistent render restores the counts.
  */
 export function useGenrePlayCounts(
   options: GenreSelectionQueryOptions,
@@ -108,5 +110,10 @@ export function useGenrePlayCounts(
   const scopes = offered.includes("global")
     ? { global: global.data!.playableCount, regional: regional.data!.playableCount, all: all.data!.playableCount }
     : { all: all.data!.playableCount };
-  return GenreCatalogueCountsSchema.parse({ genreOnlyTracksCount: direct.data.playableCount, genreAndSubgenresTracksCount: scopes });
+  const counts = GenreCatalogueCountsSchema.safeParse({ genreOnlyTracksCount: direct.data.playableCount, genreAndSubgenresTracksCount: scopes });
+  if (!counts.success) {
+    console.error("[useGenrePlayCounts] play counts are inconsistent; hiding play actions", counts.error.issues);
+    return null;
+  }
+  return counts.data;
 }

@@ -88,3 +88,18 @@ it("reports no counts while an offered coverage is still loading", () => {
 
   expect(result.current).toBeNull();
 });
+
+it("reports no counts, without throwing, when refetched responses disagree", () => {
+  const catalogue = GenreCatalogueCountsSchema.parse({ genreOnlyTracksCount: 2, genreAndSubgenresTracksCount: { all: 6 } });
+  // The genre-only refetch resolved before the all refetch: its count now exceeds the stale inclusive one.
+  const playable: Record<string, number> = { genreOnly: 4, all: 3 };
+  playbackQuery.mockImplementation((request: { queryKey: unknown[] }) => {
+    const last = request.queryKey.at(-1) as { selection: { coverage: string; subgenres?: string } } | null;
+    if (last === null) return { data: undefined };
+    const key = last.selection.coverage === "genreOnly" ? "genreOnly" : last.selection.subgenres!;
+    return { data: { genreId: genre, catalogueCount: 9, playableCount: playable[key] } };
+  });
+  const { result } = renderHook(() => useGenrePlayCounts(options, genre, catalogue, artist));
+
+  expect(result.current).toBeNull();
+});
