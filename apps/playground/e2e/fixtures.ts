@@ -42,6 +42,7 @@ export const test = base.extend<{ fixtureApi: void }>({
       let data: unknown;
       if (path === "genres/tree/") data = selectionTree;
       else if (path === "genres/selection-counts/grouped/") data = groupedCounts;
+      else if (path === "genres/selection-counts/") data = { genreId: url.searchParams.get("genre"), catalogueCount: 0, playableCount: 0 };
       else if (path === "regions/map/genres/") data = [];
       else if (path === "genres/search/") data = searchGenres.filter((genre) => genre.name.toLowerCase().includes((url.searchParams.get("q") ?? "").toLowerCase()));
       else if (path === "artists/search/") data = [];

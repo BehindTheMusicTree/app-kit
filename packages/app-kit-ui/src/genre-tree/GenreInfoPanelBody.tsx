@@ -3,7 +3,6 @@
 import type { ComponentProps, ReactNode } from "react";
 
 import {
-  defaultGenreMusicSelection,
   genreMusicCount,
   type CriteriaOverview,
   type GenreScope,
@@ -22,6 +21,8 @@ export type GenreInfoPanelBodyProps<O extends CriteriaOverview> = {
   genreUuid: GenreUuid;
   /** The genre's play counts; null while they load, so the play actions and the playable state are not read as zero. */
   playDetail: GenrePlayDetail | null;
+  /** The track list's coverage, from the catalogue: known with the detail, before the playable counts load. */
+  selection?: GenreDetailExtrasProps<O>["selection"];
   wikidataId?: string | null;
   scope: GenreScope;
   getBackendBaseUrl: () => string;
@@ -41,6 +42,7 @@ export function GenreInfoPanelBody<O extends CriteriaOverview>({
   family,
   genreUuid,
   playDetail,
+  selection,
   wikidataId,
   scope,
   getBackendBaseUrl,
@@ -52,8 +54,6 @@ export function GenreInfoPanelBody<O extends CriteriaOverview>({
   const playActions = playDetail ? (
     <GenrePlayActions genre={{ uuid: genreUuid, name: genreName }} detail={playDetail} playback={playback} />
   ) : undefined;
-  // Only catalogue counts name a default coverage; a genre with a bare track count plays its one option.
-  const selection = playDetail && "genreOnlyTracksCount" in playDetail ? defaultGenreMusicSelection(playDetail) : undefined;
   const playCount = playDetail === null ? null : "genreOnlyTracksCount" in playDetail ? genreMusicCount(playDetail) : playDetail.tracksCount;
   return (
     <>

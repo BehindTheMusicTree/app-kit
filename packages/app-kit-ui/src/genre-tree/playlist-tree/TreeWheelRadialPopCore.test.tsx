@@ -184,6 +184,14 @@ describe("GenrePlaylistTreeWheelRadialPopCore", () => {
       expect(playGenreMock).not.toHaveBeenCalled();
     });
 
+    it("does nothing when the genre's songs are all unplayable, even with catalogue songs", () => {
+      renderWheelRadialPopCore({ countsByGenreId: new Map([[ROCK, { genreId: ROCK, catalogueCount: 2, playableCount: 0 }]]) });
+
+      wheelProps().onPlayPause(ROCK);
+
+      expect(playGenreMock).not.toHaveBeenCalled();
+    });
+
     it("does nothing while the genre's counts have not loaded", () => {
       renderWheelRadialPopCore({ countsByGenreId: new Map() });
 

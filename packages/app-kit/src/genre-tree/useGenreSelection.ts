@@ -17,6 +17,9 @@ import { useQueryWithParse } from "../transport/lib/use-query-with-parse";
 import { genreEndpoints } from "./api/genres/endpoints";
 import { genreSelectionQueryKeys } from "./api/genres/queryKeys";
 import { genreSelectionParams, type GenreSelection } from "./lib/genre-selection";
+import type { GenreMusicSelection } from "./lib/genre-music-selection";
+import { GenreCatalogueCountsSchema, type GenreCatalogueCounts, type SubgenreScope } from "./schemas/genre-music";
+import type { GenreUuid } from "./schemas/ids";
 import { assertReferenceScope, type GenreScope } from "./lib/reference-scope";
 
 export type GenreSelectionNode = GrowResponseSelectionTreeNode;
@@ -74,4 +77,36 @@ export function useGroupedGenreSelectionCounts(
     context: "useGroupedGenreSelectionCounts",
     enabled: revision !== null,
   });
+}
+
+/**
+ * A genre's playable counts per play coverage, in the shape the play actions take. The catalogue (from the detail)
+ * only names which coverages the tree offers; each count is then read from the selection's playable songs, because
+ * the catalogue includes songs that cannot play. Null until every offered coverage has loaded: never a zero stand-in.
+ */
+export function useGenrePlayCounts(
+  options: GenreSelectionQueryOptions,
+  genre: GenreUuid | null,
+  catalogue: GenreCatalogueCounts | null,
+  artistUuid: string | null,
+): GenreCatalogueCounts | null {
+  const offered: readonly SubgenreScope[] = catalogue === null
+    ? []
+    : "global" in catalogue.genreAndSubgenresTracksCount ? ["global", "regional", "all"] : ["all"];
+  const selectionFor = (selection: GenreMusicSelection | null): GenreSelection | null =>
+    catalogue === null || genre === null || selection === null ? null : { genre, ...(artistUuid && { artistUuid }), selection };
+  const inclusive = (subgenres: SubgenreScope) =>
+    offered.includes(subgenres) ? { coverage: "genreAndSubgenres" as const, subgenres } : null;
+
+  const direct = useGenreSelectionCounts(options, selectionFor({ coverage: "genreOnly" }));
+  const global = useGenreSelectionCounts(options, selectionFor(inclusive("global")));
+  const regional = useGenreSelectionCounts(options, selectionFor(inclusive("regional")));
+  const all = useGenreSelectionCounts(options, selectionFor(inclusive("all")));
+
+  const inclusiveQueries = [["global", global], ["regional", regional], ["all", all]] as const;
+  if (genre === null || catalogue === null || !direct.data || inclusiveQueries.some(([scope, query]) => offered.includes(scope) && !query.data)) return null;
+  const scopes = offered.includes("global")
+    ? { global: global.data!.playableCount, regional: regional.data!.playableCount, all: all.data!.playableCount }
+    : { all: all.data!.playableCount };
+  return GenreCatalogueCountsSchema.parse({ genreOnlyTracksCount: direct.data.playableCount, genreAndSubgenresTracksCount: scopes });
 }

@@ -2,12 +2,15 @@ import { genreMusicSelectionKey, type GenreMusicSelection } from "../../../lib/g
 import type { GenreUuid } from "../../../schemas/ids";
 import type { GenreSelection, GenreSelectionMode, GenreSelectionOrdering } from "../../../lib/genre-selection";
 import type { GenreScope } from "../../../lib/reference-scope";
-import { genreSelectionQueryKeys } from "../../genres/queryKeys";
 
-/** Isolates a track list by scope, backend, filters, mode and ordering; a tree refresh invalidates it with `genreSelectionQueryKeys.all`. */
+/**
+ * Isolates a track list by backend, selection, mode and ordering. It sits under the `byGenre` prefix, where pages hold
+ * `{ tracks, total, nextPage }` and Grow's optimistic song edits look them up (`editGenreSongPages`). A genre-tree
+ * refresh invalidates it through `libraryQueryKeys.reference.songs.all`.
+ */
 export const genreSelectionTrackQueryKey = (
   scope: GenreScope, baseUrl: string, selection: GenreSelection, mode: GenreSelectionMode, ordering: GenreSelectionOrdering | undefined,
-) => [...genreSelectionQueryKeys.scope(scope), baseUrl, "tracks", selection, mode, ordering ?? null] as const;
+) => [...makeSongQueryKeys(scope).all, baseUrl, "genre", "selection", selection, mode, ordering ?? null] as const;
 
 export const makeSongQueryKeys = (prefix: string) => ({
   all: [`${prefix}Songs`] as const,

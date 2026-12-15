@@ -2,12 +2,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, fireEvent, renderHook, within } from "@testing-library/react";
 import { render, TrackNounWrapper } from "../test-utils";
 
-const { useFetchGenreDetailMock, useFetchGenreOverviewMock, bodyMock } = vi.hoisted(() => ({ useFetchGenreDetailMock: vi.fn(), useFetchGenreOverviewMock: vi.fn(), bodyMock: vi.fn() }));
+const { useFetchGenreDetailMock, useFetchGenreOverviewMock, bodyMock, useGenrePlayCountsMock } = vi.hoisted(() => ({ useFetchGenreDetailMock: vi.fn(), useFetchGenreOverviewMock: vi.fn(), bodyMock: vi.fn(), useGenrePlayCountsMock: vi.fn() }));
 
 vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useFetchGenreDetail: () => useFetchGenreDetailMock(),
   useFetchGenreOverview: () => useFetchGenreOverviewMock(),
+  useGenrePlayCounts: (...args: unknown[]) => useGenrePlayCountsMock(...args),
 }));
 vi.mock("./GenreInfoPanelBody", () => ({
   GenreInfoPanelBody: (props: { band: { onZoomIn?: () => void }; family: React.ReactNode }) => {
@@ -72,6 +73,24 @@ describe("GenreDetailPanel", () => {
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
     useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: detail });
     useFetchGenreOverviewMock.mockReturnValue({ data: undefined });
+    useGenrePlayCountsMock.mockReturnValue(null);
+  });
+
+  it("gives the play actions the playable counts, not the catalogue", () => {
+    const playable = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 1 } };
+    useGenrePlayCountsMock.mockReturnValue(playable);
+    renderPanel();
+
+    expect(useGenrePlayCountsMock).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: "reference" }), franceUuid, detail.catalogue, null,
+    );
+    expect(bodyMock).toHaveBeenLastCalledWith(expect.objectContaining({ playDetail: playable }));
+  });
+
+  it("gives no play counts while they load, rather than the catalogue", () => {
+    renderPanel();
+
+    expect(bodyMock).toHaveBeenLastCalledWith(expect.objectContaining({ playDetail: null }));
   });
 
   afterEach(() => vi.unstubAllGlobals());

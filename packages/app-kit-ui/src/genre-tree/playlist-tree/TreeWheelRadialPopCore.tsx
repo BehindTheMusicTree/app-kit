@@ -129,8 +129,8 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
         return;
       }
 
-      // A genre whose songs are not counted yet (or has none) has nothing to play.
-      if ((countsByGenreId.get(genre.uuid)?.catalogueCount ?? 0) === 0) return;
+      // Catalogue songs can be unplayable: only the playable count decides whether a play has anything to queue.
+      if ((countsByGenreId.get(genre.uuid)?.playableCount ?? 0) === 0) return;
 
       void play(genre, defaultGenreSelectionMusic(genre.treeName));
     },

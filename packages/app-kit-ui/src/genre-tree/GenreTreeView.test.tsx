@@ -72,6 +72,13 @@ vi.mock("../../../app-kit/src/genre-tree/useVisibleGenres", async (importOrigina
   useVisibleGenres: () => toVisibleGenres(useVisibleGenresMock()),
 }));
 
+// The detail panel's play counts read through usePlaybackQuery, which needs session and connectivity
+// providers. Counts are covered in app-kit; here the catalogue stands in for the playable counts.
+vi.mock("../../../app-kit/src/genre-tree/useGenreSelection", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useGenrePlayCounts: (_options: unknown, _genre: unknown, catalogue: unknown) => catalogue,
+}));
+
 vi.mock("../../../app-kit/src/genre-tree/useArtistSearch", () => ({
   useArtistSearch: (getBaseUrl: () => string, text: string) => useArtistSearchMock(getBaseUrl, text),
 }));

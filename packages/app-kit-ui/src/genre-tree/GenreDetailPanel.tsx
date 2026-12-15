@@ -17,9 +17,11 @@ import { Maximize2, Minimize2 } from "lucide-react";
 
 import {
   useFetchGenreDetail,
+  defaultGenreMusicSelection,
   genreMusicCount,
   GenrePlaylistSummarySchema,
   GenreCatalogueCountsSchema,
+  useGenrePlayCounts,
   type CriteriaOverview,
   type GenreScope,
   type GenreUuid,
@@ -93,6 +95,9 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
   const detail = result.status === "success" ? result.genre : undefined;
   const defaultPlayback = useGenreSelectionPlayback({ scope, artist: extras?.artist });
   const playback = hostPlayback ?? defaultPlayback;
+  const catalogueCounts = detail?.catalogue ? GenreCatalogueCountsSchema.parse(detail.catalogue) : null;
+  // Play actions and the playable state read playable songs, not the catalogue (which includes unplayable ones).
+  const playCounts = useGenrePlayCounts({ scope, getBackendBaseUrl }, detail ? GenreUuidSchema.parse(detail.uuid) : null, catalogueCounts, extras?.artist?.uuid ?? null);
 
   const view = useMemo(() => {
     if (!detail) return null;
@@ -171,7 +176,8 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
       <GenreInfoPanelBody<O>
         family={<>{family}{!expanded && ancestors}</>}
         genreUuid={detail.uuid as GenreUuid}
-        playDetail={detail.catalogue ? GenreCatalogueCountsSchema.parse(detail.catalogue) : null}
+        playDetail={playCounts}
+        selection={catalogueCounts ? defaultGenreMusicSelection(catalogueCounts) : undefined}
         wikidataId={detail.wikidataId}
         scope={scope}
         getBackendBaseUrl={getBackendBaseUrl}

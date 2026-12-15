@@ -1,8 +1,9 @@
 import { describe, it, expect } from "vitest";
+import { QueryClient } from "@tanstack/react-query";
 
 import { makeGenreUuid } from "../../../testing";
 import { makeSongEndpoints } from "./endpoints";
-import { makeSongQueryKeys } from "./queryKeys";
+import { makeSongQueryKeys, genreSelectionTrackQueryKey } from "./queryKeys";
 import { makeSongEndpoints as barrelMakeEndpoints, makeSongQueryKeys as barrelMakeQueryKeys } from "./index";
 
 const uuid = "b1e6a1c8-0e3d-4d3d-9d2e-2f6c1a2b3c4d";
@@ -42,6 +43,23 @@ describe("song search and history contracts", () => {
       "referenceSongs",
       "search",
       { q: "ab", limit: 8 },
+    ]);
+  });
+});
+
+describe("selection track lists and Grow's optimistic song edits", () => {
+  it("are found by the byGenre prefix Grow edits through, for the same backend only", () => {
+    const client = new QueryClient();
+    const selection = { genre: makeGenreUuid("rock"), selection: { coverage: "genreOnly" as const } };
+    const page = { pages: [{ tracks: [{ uuid: "s1" }], total: 1, nextPage: null }], pageParams: [undefined] };
+    client.setQueryData(genreSelectionTrackQueryKey("reference", "https://grow", selection, "catalogue", undefined), page);
+    client.setQueryData(genreSelectionTrackQueryKey("reference", "https://other", selection, "catalogue", undefined), page);
+    client.setQueryData(makeSongQueryKeys("reference").list(1), page);
+
+    const matched = client.getQueriesData({ queryKey: [makeSongQueryKeys("reference").all[0], "https://grow", "genre"] });
+
+    expect(matched.map(([key]) => key)).toEqual([
+      expect.arrayContaining(["referenceSongs", "https://grow", "genre"]),
     ]);
   });
 });
