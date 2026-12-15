@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [47.2.0](https://github.com/BehindTheMusicTree/app-kit/compare/v47.1.1...v47.2.0) (2026-12-15)
+
+
+### Features
+
+* **genre-tree:** add genre-keyed selection hooks for Grow ([#663](https://github.com/BehindTheMusicTree/app-kit/issues/663)) ([727de96](https://github.com/BehindTheMusicTree/app-kit/commit/727de968410000b52ddf022b75201998ef4bcb6e))
+
 ## [47.1.1](https://github.com/BehindTheMusicTree/app-kit/compare/v47.1.0...v47.1.1) (2026-12-10)
 
 
