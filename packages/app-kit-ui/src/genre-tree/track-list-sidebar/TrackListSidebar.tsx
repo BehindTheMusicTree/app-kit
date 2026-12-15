@@ -160,7 +160,7 @@ export default function TrackListSidebar<T extends TrackBase>({
             </div>
           </div>
           <div className="info flex items-center text-body text-[var(--color-text-muted)]">
-            {trackList.origin.type === TrackListOriginType.GENRE_PLAYLIST
+            {trackList.origin.type === TrackListOriginType.GENRE_SELECTION
               ? "Genre • "
               : trackList.origin.type === TrackListOriginType.ARTIST
                 ? "Artist • "

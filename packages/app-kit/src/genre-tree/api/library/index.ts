@@ -5,6 +5,8 @@
  */
 import { makeSongQueryKeys, makeSongEndpoints } from "./songs";
 
+export { genreSelectionTrackQueryKey } from "./songs/queryKeys";
+
 export const libraryQueryKeys = {
   reference: {
     songs: makeSongQueryKeys("reference"),

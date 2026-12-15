@@ -2,39 +2,26 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { z } from "zod";
 import { FaPlay, FaPause } from "react-icons/fa";
 import { PanelSection, RingLoader, Skeleton } from "@behindthemusictree/ui";
 
-import { useSession } from "@behindthemusictree/app-kit/auth";
-import { usePlaybackContext, usePlaybackFetch } from "@behindthemusictree/app-kit/transport";
-import { PaginatedResponseSchema } from "@behindthemusictree/app-kit/transport";
-import { parseWithLog } from "@behindthemusictree/app-kit/transport";
+import { usePlaybackContext } from "@behindthemusictree/app-kit/transport";
 import { usePlayer } from "@behindthemusictree/app-kit/player";
 import { PlayStates } from "@behindthemusictree/app-kit/player";
 import { usePopup } from "@behindthemusictree/app-kit/popup";
 import InternalErrorPopup from "../popup/InternalErrorPopup";
 import { AppError, ErrorCode } from "@behindthemusictree/app-kit/transport";
-import { Scope } from "@behindthemusictree/app-kit/transport";
-import { genreMusicQueryParams, type GenreMusicSelection } from "@behindthemusictree/app-kit/genre-tree";
-import { genrePlaylistQueryKeys } from "@behindthemusictree/app-kit/genre-tree";
-import { libraryEndpoints, libraryQueryKeys } from "@behindthemusictree/app-kit/genre-tree";
-import { CriteriaPlaylistMinimum, type GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
-import { TrackBase } from "@behindthemusictree/app-kit/genre-tree";
-import { isSong, songUnplayableReason, SongDetailedSchema } from "@behindthemusictree/app-kit/genre-tree";
-import { GenrePlaylistTracksPage, TracksFailureAlreadyReportedError, useTrackList } from "@behindthemusictree/app-kit/genre-tree";
+import {
+  genreSelectionTrackQueryKey, TracksFailureAlreadyReportedError, useTrackList,
+  type GenreScope, type GenreSelection, type GenreSelectionOrdering,
+} from "@behindthemusictree/app-kit/genre-tree";
+import { isSong, songUnplayableReason, type TrackBase } from "@behindthemusictree/app-kit/genre-tree";
 import { MusicBrainzRecordingLink } from "./MusicBrainzRecordingLink";
 import { ArtistNames, RenderArtistLink, type RenderSongLink } from "@behindthemusictree/app-kit/genre-tree";
 import { capitalize, useTrackNoun } from "@behindthemusictree/app-kit/track-noun";
 
-const CATALOGUE_PAGE_SIZE = 100;
-// withTotal=false: the backend skips COUNT(*) and pages by keyset cursor, so huge genre subtrees
-// stay O(page) at any depth; page numbers and totals are then null.
-const SongPageSchema = PaginatedResponseSchema(SongDetailedSchema).extend({
-  overallTotal: z.number().nullable(),
-  page: z.number().nullable(),
-  totalPages: z.number().nullable(),
-});
+// Artist lists are read and queued by title; the genre's own lists use the backend's order.
+const ARTIST_ORDERING: GenreSelectionOrdering = "title";
 
 // Container query on the list (arbitrary variant: Tailwind 3 core has no `@container`): once the
 // list is wide (expanded info panel), title, artist and album become columns instead of one line.
@@ -45,14 +32,7 @@ const COLUMN_CELL = "[@container(min-width:40rem)]:flex-1 [@container(min-width:
 const ALBUM_CELL = `hidden [@container(min-width:40rem)]:block ${COLUMN_CELL}`;
 const SEPARATOR = "[@container(min-width:40rem)]:hidden";
 
-const nextCursor = (next: string): string => {
-  const cursor = new URL(next).searchParams.get("cursor");
-  if (!cursor) throw new Error(`Songs next link has no cursor: ${next}`);
-  return cursor;
-};
-
-// Songs are not narrowed to SongDetailed here: "me" scope lists uploaded tracks too.
-export type GenrePlaylistTracksSlots = {
+export type GenreSelectionTracksSlots = {
   /** Rendered first in each row, e.g. a selection checkbox. `index` is the row's position in the loaded list. */
   renderSongLeading?: (song: TrackBase, index: number) => ReactNode;
   /** Rendered last in each row. The song's own genre is `song.genre`. */
@@ -61,31 +41,27 @@ export type GenrePlaylistTracksSlots = {
   renderTracksToolbar?: () => ReactNode;
 };
 
-export type GenrePlaylistTracksProps = GenrePlaylistTracksSlots & {
-  genreUuid: GenreUuid;
-  genrePlaylist: CriteriaPlaylistMinimum | null;
+export type GenreSelectionTracksProps = GenreSelectionTracksSlots & {
+  /** The genre (or `genreless`), its coverage and an optional artist. The list shows it and playing a row queues it. */
+  selection: GenreSelection;
   genreName?: string;
-  selection?: GenreMusicSelection;
-  scope: Scope;
+  scope: GenreScope;
   getBackendBaseUrl: () => string;
   /** When set, artist names render through it (e.g. a router `Link`). */
   renderArtistLink?: RenderArtistLink;
   /** When set, song titles render through it (e.g. open the song panel) instead of linking to MusicBrainz. */
   renderSongLink?: RenderSongLink;
-  /** When set, lists and plays only this artist's songs in the genre. */
-  artist?: { uuid: string; name: string } | null;
+  /** `false` disables every row's play: the selection has no playable songs. Undefined while its counts load. */
+  playable?: boolean;
 };
 
 /**
- * "reference" lists the genre's whole songs catalogue (genre subtree), playable songs first, then the unplayable ones (`playableFirst`), while
- * row playback uses the playable catalogue. The genre Play action uses playlist members. Other scopes have no catalogue endpoint; their
- * playlist is the catalogue (e.g. hear's uploaded tracks are always playable).
+ * Lists the selection's catalogue (unplayable songs included, greyed out) page by page. Playing a row queues the
+ * selection's playable songs from that row, through the same selection endpoint that serves the list.
  */
-export function GenrePlaylistTracks({
-  genreUuid,
-  genrePlaylist,
-  genreName: selectedGenreName,
+export function GenreSelectionTracks({
   selection,
+  genreName: selectedGenreName,
   scope,
   getBackendBaseUrl,
   renderArtistLink,
@@ -93,45 +69,26 @@ export function GenrePlaylistTracks({
   renderSongLeading,
   renderSongActions,
   renderTracksToolbar,
-  artist = null,
-}: GenrePlaylistTracksProps) {
-  const { fetchGenrePlaylistTracksPage, playNewTrackListFromGenrePlaylist, playNewTrackListFromArtist, playNewTrackListFromGenreCatalogue } = useTrackList();
-  const { session, sessionRestored } = useSession();
+  playable,
+}: GenreSelectionTracksProps) {
+  const { fetchGenreSelectionTracksPage, playNewTrackListFromGenreSelection } = useTrackList();
   const { playerTrackObject, playState, handlePlayPauseAction } = usePlayer();
   const { showPopup } = usePopup();
   const trackNoun = useTrackNoun();
-  const uuid = genrePlaylist?.uuid;
-  const genreName = selectedGenreName ?? genrePlaylist?.name ?? "Genre";
+  const genreName = selectedGenreName ?? "Genre";
+  const ordering = selection.artistUuid ? ARTIST_ORDERING : undefined;
 
-  const { fetchBound } = usePlaybackFetch(getBackendBaseUrl);
   const playback = usePlaybackContext();
 
   const { data, isPending, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
-    queryKey: [...(
-      scope === "me"
-        ? (uuid ? genrePlaylistQueryKeys.me.tracks(uuid) : ["missing-personal-genre-playlist", genreUuid])
-        : artist
-          ? [...libraryQueryKeys.reference.songs.byGenre(getBackendBaseUrl(), genreUuid, selection), "artist", artist.uuid]
-          : libraryQueryKeys.reference.songs.byGenre(getBackendBaseUrl(), genreUuid, selection)
-    ), ...(playback.key ? [playback.key] : [])],
-    queryFn: async ({ pageParam }): Promise<Omit<GenrePlaylistTracksPage<TrackBase>, "total" | "nextPage"> & { total: number | null; nextPage: number | string | null }> => {
-      if (scope === "me") {
-        if (!uuid) throw new Error("Personal genre has no playlist");
-        return fetchGenrePlaylistTracksPage(uuid, scope, Number(pageParam));
-      }
-      const response = await fetchBound(
-        libraryEndpoints.reference.songs.list(),
-        true,
-        false,
-        {},
-        { genre: genreUuid, ...genreMusicQueryParams(selection), ...(artist && { artist: artist.uuid }), pageSize: CATALOGUE_PAGE_SIZE, withTotal: false, playableFirst: true, ...(pageParam && { cursor: pageParam }) },
-      );
-      const parsed = parseWithLog(SongPageSchema, response, "GenrePlaylistTracks");
-      return { tracks: parsed.results, total: parsed.overallTotal, nextPage: parsed.next ? nextCursor(parsed.next) : null };
-    },
-    initialPageParam: scope === "me" ? 1 : "",
+    queryKey: [
+      ...genreSelectionTrackQueryKey(scope, getBackendBaseUrl(), selection, "catalogue", ordering),
+      ...(playback.key ? [playback.key] : []),
+    ],
+    queryFn: ({ pageParam }) => fetchGenreSelectionTracksPage(selection, "catalogue", { ordering, ...(pageParam && { cursor: pageParam }) }),
+    initialPageParam: "",
     getNextPageParam: (lastPage) => lastPage.nextPage ?? undefined,
-    enabled: playback.ready && (scope !== "me" || (uuid !== undefined && sessionRestored && !!session?.accessToken)),
+    enabled: playback.ready,
     retry: (failureCount, error) => failureCount < 1 && error instanceof DOMException && error.name === "AbortError",
     retryDelay: 0,
   });
@@ -155,15 +112,8 @@ export function GenrePlaylistTracks({
   const total = pages[0]?.total ?? undefined;
 
   const play = (startSongUuid: string) => {
-    const started = artist
-      ? playNewTrackListFromArtist(artist, scope, {
-        startSongUuid, ordering: "title", genreUuid, ...(selection && { selection }),
-      })
-      : scope === "reference"
-        ? playNewTrackListFromGenreCatalogue({ uuid: genreUuid, name: genreName }, scope, { startSongUuid, ...(selection && { selection }) })
-        : genrePlaylist ? playNewTrackListFromGenrePlaylist(genrePlaylist, scope, { startSongUuid }) : Promise.reject(new Error("Personal genre has no playlist"));
-    started.catch((error) => {
-      console.error("Failed to play genre playlist:", error);
+    playNewTrackListFromGenreSelection(selection, scope, { label: genreName, ordering, startSongUuid }).catch((error) => {
+      console.error("Failed to play genre tracks:", error);
       if (error instanceof TracksFailureAlreadyReportedError) return;
       showPopup(<InternalErrorPopup errorCode={error instanceof AppError ? error.code : ErrorCode.CLIENT_UNKNOWN} />);
     });
@@ -173,9 +123,7 @@ export function GenrePlaylistTracks({
     <PanelSection title={`${capitalize(trackNoun.plural)}${total !== undefined ? ` (${total})` : ""}`}>
       <div>
       {renderTracksToolbar?.()}
-      {scope === "me" && !genrePlaylist ? (
-        <p>—</p>
-      ) : isPending ? (
+      {isPending ? (
         <Skeleton className="h-4 w-3/4" aria-busy="true" />
       ) : isError && tracks.length === 0 ? (
         <p role="alert">
@@ -218,7 +166,7 @@ export function GenrePlaylistTracks({
             );
             const leading = renderSongLeading?.(track, index);
             const actions = renderSongActions?.(track);
-            const isUnplayable = isSong(track) && songUnplayableReason(track) !== null;
+            const isUnplayable = playable === false || (isSong(track) && songUnplayableReason(track) !== null);
             if (isUnplayable) {
               return (
                 <li key={track.uuid} className="flex min-h-8 items-center gap-1 px-1 opacity-50">

@@ -57,8 +57,10 @@ to be" framing. History belongs in git log and `CHANGELOG.md`, not in reference 
 - Keep modules decoupled from any one consumer: inject data loaders and callbacks (see
   `PlayerProvider`'s `loadTrack` prop and `useAuthCallback`'s callback options) rather than
   importing a specific app's hooks or routes
-- `genre-tree` is scope-parameterized (`"me" | "reference"`) — do not hardcode either scope's
-  assumptions into shared components
+- `genre-tree` genre reads (tree, selection counts, catalogues, details, overviews) take `GenreScope`
+  (`reference` only) and assert it before any request; never pass a personal scope to them. Genre
+  playlist endpoints and exports still accept `Scope` (`me` and `reference`) until Grow #721 and
+  the #662 PR3 removal; do not add new uses.
 
 ## Branching (GitHub Flow)
 

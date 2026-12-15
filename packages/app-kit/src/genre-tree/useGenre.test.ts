@@ -102,6 +102,12 @@ describe("useGenre", () => {
   });
 
   describe("useListGenres", () => {
+    it("refuses the me scope before any request", () => {
+      useSessionMock.mockReturnValue({ session: { accessToken: "token" }, sessionRestored: true });
+      expect(() => renderHook(() => useListGenres(1, 50, "me" as never, getBackendBaseUrl))).toThrow(/reference scope/);
+      expect(useQueryWithParseMock).not.toHaveBeenCalled();
+    });
+
     it("queries the reference endpoint and is always enabled for the reference scope", () => {
       renderHook(() => useListGenres(2, 50, "reference", getBackendBaseUrl));
       const { queryKey, enabled, queryFn } = useQueryWithParseMock.mock.calls[0][0];
@@ -113,23 +119,7 @@ describe("useGenre", () => {
       expect(fetchMock).toHaveBeenCalledWith("genres/", true, false, {}, { page: 2, pageSize: 50 });
     });
 
-    it("queries the me endpoint and gates on a restored session with a token", () => {
-      renderHook(() => useListGenres(1, 50, "me", getBackendBaseUrl));
-      const { queryKey, enabled, queryFn } = useQueryWithParseMock.mock.calls[0][0];
 
-      expect(queryKey).toEqual(["genres", "list", 1]);
-      expect(enabled).toBe(true);
-
-      queryFn();
-      expect(fetchMock).toHaveBeenCalledWith("me/genres/", true, true, {}, { page: 1, pageSize: 50 });
-    });
-
-    it("disables the me query until the session is restored", () => {
-      useSessionMock.mockReturnValue({ session: null, sessionRestored: false });
-      renderHook(() => useListGenres(1, 50, "me", getBackendBaseUrl));
-
-      expect(useQueryWithParseMock.mock.calls[0][0].enabled).toBe(false);
-    });
   });
 
   describe("useFetchGenre", () => {
@@ -145,14 +135,6 @@ describe("useGenre", () => {
       expect(genre).toEqual({ uuid: "g1" });
     });
 
-    it("fetches the me detail endpoint", async () => {
-      fetchMock.mockResolvedValue({ uuid: "g1" });
-      const { result } = renderHook(() => useFetchGenre("me", getBackendBaseUrl));
-
-      await result.current(makeGenreUuid("g1"));
-
-      expect(fetchMock).toHaveBeenCalledWith(`me/genres/${makeGenreUuid("g1")}/`, true, true);
-    });
   });
 
   describe("useFetchGenreDetail", () => {
@@ -167,26 +149,16 @@ describe("useGenre", () => {
       expect(fetchMock).toHaveBeenCalledWith(`genres/${makeGenreUuid("g1")}/`, true, false);
     });
 
-    it("queries the me detail endpoint", () => {
-      renderHook(() => useFetchGenreDetail(makeGenreUuid("g1"), "me", getBackendBaseUrl));
-      const { queryKey, enabled, queryFn } = useQueryWithParseMock.mock.calls[0][0];
-
-      expect(queryKey).toEqual(["genres", "detail", makeGenreUuid("g1")]);
-      expect(enabled).toBe(true);
-
-      queryFn();
-      expect(fetchMock).toHaveBeenCalledWith(`me/genres/${makeGenreUuid("g1")}/`, true, true);
-    });
 
     it("is idle and disabled when there is no selected id", () => {
-      const { result } = renderHook(() => useFetchGenreDetail(null, "me", getBackendBaseUrl));
+      const { result } = renderHook(() => useFetchGenreDetail(null, "reference", getBackendBaseUrl));
 
       expect(useQueryWithParseMock.mock.calls[0][0].enabled).toBe(false);
       expect(result.current).toEqual({ status: "idle" });
     });
 
     it("is not found without a request when the uuid is malformed", () => {
-      const { result } = renderHook(() => useFetchGenreDetail("not-a-uuid", "me", getBackendBaseUrl));
+      const { result } = renderHook(() => useFetchGenreDetail("not-a-uuid", "reference", getBackendBaseUrl));
 
       expect(useQueryWithParseMock.mock.calls[0][0].enabled).toBe(false);
       expect(result.current).toEqual({ status: "not-found" });
@@ -194,7 +166,7 @@ describe("useGenre", () => {
 
     it("reports loading, then success with the genre", () => {
       const genre = { uuid: makeGenreUuid("g1") };
-      const { result, rerender } = renderHook(() => useFetchGenreDetail(makeGenreUuid("g1"), "me", getBackendBaseUrl));
+      const { result, rerender } = renderHook(() => useFetchGenreDetail(makeGenreUuid("g1"), "reference", getBackendBaseUrl));
       expect(result.current).toEqual({ status: "loading" });
 
       useQueryWithParseMock.mockReturnValue({ data: genre, error: null, isPending: false });
@@ -205,7 +177,7 @@ describe("useGenre", () => {
     it("maps a 404 to not found and never retries it", () => {
       const notFound = new BackendError(ErrorCode.BACKEND_NOT_FOUND);
       useQueryWithParseMock.mockReturnValue({ data: undefined, error: notFound, isPending: false });
-      const { result } = renderHook(() => useFetchGenreDetail(makeGenreUuid("g1"), "me", getBackendBaseUrl));
+      const { result } = renderHook(() => useFetchGenreDetail(makeGenreUuid("g1"), "reference", getBackendBaseUrl));
 
       expect(result.current).toEqual({ status: "not-found" });
       expect(useQueryWithParseMock.mock.calls[0][0].retry(0, notFound)).toBe(false);
@@ -214,7 +186,7 @@ describe("useGenre", () => {
     it("reports other failures as errors, retried up to three times", () => {
       const failure = new Error("boom");
       useQueryWithParseMock.mockReturnValue({ data: undefined, error: failure, isPending: false });
-      const { result } = renderHook(() => useFetchGenreDetail(makeGenreUuid("g1"), "me", getBackendBaseUrl));
+      const { result } = renderHook(() => useFetchGenreDetail(makeGenreUuid("g1"), "reference", getBackendBaseUrl));
       const { retry } = useQueryWithParseMock.mock.calls[0][0];
 
       expect(result.current).toEqual({ status: "error" });
@@ -272,17 +244,9 @@ describe("useGenre", () => {
       expect(parseWithLogMock).toHaveBeenCalledWith(expect.anything(), { uuid: "g1" }, "useFetchGenreOverview");
     });
 
-    it("queries the me overview endpoint", async () => {
-      renderHook(() => useFetchGenreOverview(makeGenreUuid("g1"), "me", getBackendBaseUrl));
-      const { queryKey, queryFn } = useQueryMock.mock.calls[0][0];
-
-      expect(queryKey).toEqual(["genres", "overview", makeGenreUuid("g1")]);
-      await queryFn();
-      expect(fetchMock).toHaveBeenCalledWith(`me/genres/${makeGenreUuid("g1")}/overview/`, true, true);
-    });
 
     it("disables the query when there is no id", () => {
-      renderHook(() => useFetchGenreOverview(null, "me", getBackendBaseUrl));
+      renderHook(() => useFetchGenreOverview(null, "reference", getBackendBaseUrl));
 
       expect(useQueryMock.mock.calls[0][0].enabled).toBe(false);
     });
@@ -290,8 +254,8 @@ describe("useGenre", () => {
 
   describe("usePrefetchGenreOverview", () => {
     it("prefetches with the same key and stale time as useFetchGenreOverview", () => {
-      renderHook(() => useFetchGenreOverview(makeGenreUuid("g1"), "me", getBackendBaseUrl));
-      const { result } = renderHook(() => usePrefetchGenreOverview("me", getBackendBaseUrl));
+      renderHook(() => useFetchGenreOverview(makeGenreUuid("g1"), "reference", getBackendBaseUrl));
+      const { result } = renderHook(() => usePrefetchGenreOverview("reference", getBackendBaseUrl));
 
       result.current(makeGenreUuid("g1"));
 
@@ -517,7 +481,7 @@ describe("useGenre", () => {
 
       expect(removeQueriesMock).toHaveBeenCalledWith({ queryKey: ["referenceGenres", "detail", makeGenreUuid("g1")] });
       expect(removeQueriesMock).toHaveBeenCalledWith({ queryKey: ["referenceGenres", "overview", makeGenreUuid("g1")] });
-      expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ["referenceGenres"] }], [{ queryKey: ["genreSelection"] }]]);
+      expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ["referenceGenres"] }]]);
       expect(removeQueriesMock.mock.invocationCallOrder.at(-1)).toBeLessThan(
         invalidateQueriesMock.mock.invocationCallOrder[0],
       );
@@ -532,7 +496,7 @@ describe("useGenre", () => {
 
       expect(removeQueriesMock).toHaveBeenCalledWith({ queryKey: ["genres", "detail", makeGenreUuid("g1")] });
       expect(removeQueriesMock).toHaveBeenCalledWith({ queryKey: ["genres", "overview", makeGenreUuid("g1")] });
-      expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ["genres"] }], [{ queryKey: ["genreSelection"] }]]);
+      expect(invalidateQueriesMock.mock.calls).toEqual([[{ queryKey: ["genres"] }]]);
       expect(removeQueriesMock.mock.invocationCallOrder.at(-1)).toBeLessThan(
         invalidateQueriesMock.mock.invocationCallOrder[0],
       );

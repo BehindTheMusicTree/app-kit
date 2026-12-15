@@ -2,12 +2,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, fireEvent, renderHook, within } from "@testing-library/react";
 import { render, TrackNounWrapper } from "../test-utils";
 
-const { useFetchGenreDetailMock, useFetchGenreOverviewMock, bodyMock } = vi.hoisted(() => ({ useFetchGenreDetailMock: vi.fn(), useFetchGenreOverviewMock: vi.fn(), bodyMock: vi.fn() }));
+const { useFetchGenreDetailMock, useFetchGenreOverviewMock, bodyMock, useGenrePlayCountsMock } = vi.hoisted(() => ({ useFetchGenreDetailMock: vi.fn(), useFetchGenreOverviewMock: vi.fn(), bodyMock: vi.fn(), useGenrePlayCountsMock: vi.fn() }));
 
 vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useFetchGenreDetail: () => useFetchGenreDetailMock(),
   useFetchGenreOverview: () => useFetchGenreOverviewMock(),
+  useGenrePlayCounts: (...args: unknown[]) => useGenrePlayCountsMock(...args),
 }));
 vi.mock("./GenreInfoPanelBody", () => ({
   GenreInfoPanelBody: (props: { band: { onZoomIn?: () => void }; family: React.ReactNode }) => {
@@ -21,13 +22,13 @@ vi.mock("./GenreInfoPanelBody", () => ({
   );
   },
 }));
-vi.mock("./playlist-tree/useGenrePlaylistPlayback", () => ({
-  useGenrePlaylistPlayback: () => ({ playing: null, play: vi.fn() }),
+vi.mock("./playlist-tree/useGenreSelectionPlayback", () => ({
+  useGenreSelectionPlayback: () => ({ playing: null, play: vi.fn() }),
 }));
 
 import { GenreDetailPanel, useGenreDetailContent } from "./GenreDetailPanel";
 import { getGenreTreeColor, getTextColorOnFill, TEXT_COLOR, tintSurface } from "@behindthemusictree/genre-tree-view";
-import { makeGenrePlaylistUuid, makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
+import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
 
 const root = { uuid: makeGenreUuid("root"), name: "World music", wikidataId: "Q1" };
 const west = { uuid: makeGenreUuid("west"), name: "Music of Western Europe" };
@@ -50,7 +51,6 @@ const detail = {
   ],
   root,
   children: [{ uuid: makeGenreUuid("brittany"), name: "Music of Brittany" }],
-  criteriaPlaylist: { uuid: makeGenrePlaylistUuid("p"), name: "Music of France", genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 4 } },
   catalogue: { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 4 } },
   tracksCount: 4,
 };
@@ -73,6 +73,24 @@ describe("GenreDetailPanel", () => {
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
     useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: detail });
     useFetchGenreOverviewMock.mockReturnValue({ data: undefined });
+    useGenrePlayCountsMock.mockReturnValue(null);
+  });
+
+  it("gives the play actions the playable counts, not the catalogue", () => {
+    const playable = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 1 } };
+    useGenrePlayCountsMock.mockReturnValue(playable);
+    renderPanel();
+
+    expect(useGenrePlayCountsMock).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: "reference" }), franceUuid, detail.catalogue, null,
+    );
+    expect(bodyMock).toHaveBeenLastCalledWith(expect.objectContaining({ playDetail: playable }));
+  });
+
+  it("gives no play counts while they load, rather than the catalogue", () => {
+    renderPanel();
+
+    expect(bodyMock).toHaveBeenLastCalledWith(expect.objectContaining({ playDetail: null }));
   });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -126,7 +144,8 @@ describe("GenreDetailPanel", () => {
   it("keeps entity metadata for artist-filtered playback outside the tree", () => {
     renderPanel({ extras: { artist: { uuid: "artist", name: "Artist" } } });
     expect(bodyMock).toHaveBeenLastCalledWith(expect.objectContaining({
-      genrePlaylist: expect.objectContaining({ criteria: expect.objectContaining({ uuid: detail.uuid }) }),
+      genreUuid: detail.uuid,
+      extras: expect.objectContaining({ artist: { uuid: "artist", name: "Artist" } }),
     }));
   });
 
@@ -185,8 +204,8 @@ describe("GenreDetailPanel", () => {
   });
 
 
-  it("opens a genre without a playlist and navigates by genre UUID", () => {
-    useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: { ...detail, criteriaPlaylist: null } });
+  it("opens a genre and navigates by genre UUID", () => {
+    useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: detail });
     const onSelectGenre = vi.fn();
     renderPanel({ onSelectGenre });
     expect(screen.getByRole("complementary", { name: detail.name })).toBeInTheDocument();

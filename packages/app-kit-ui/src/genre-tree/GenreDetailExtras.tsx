@@ -6,12 +6,10 @@ import { z } from "zod";
 
 import type { GenreMusicSelection } from "@behindthemusictree/app-kit/genre-tree";
 import { CriteriaOverview } from "@behindthemusictree/app-kit/genre-tree";
-import { Scope } from "@behindthemusictree/app-kit/transport";
-import { useFetchGenreOverview } from "@behindthemusictree/app-kit/genre-tree";
-import { CriteriaPlaylistMinimum, type GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
+import { useFetchGenreOverview, type GenreScope, type GenreUuid } from "@behindthemusictree/app-kit/genre-tree";
 import { ClampedText } from "./ClampedText";
 import CommonsPhoto from "./CommonsPhoto";
-import { GenrePlaylistTracks, type GenrePlaylistTracksSlots } from "./GenrePlaylistTracks";
+import { GenreSelectionTracks, type GenreSelectionTracksSlots } from "./GenreSelectionTracks";
 import type { RenderSongLink } from "@behindthemusictree/app-kit/genre-tree";
 import { RenderArtistLink } from "@behindthemusictree/app-kit/genre-tree";
 import { useTrackNoun } from "@behindthemusictree/app-kit/track-noun";
@@ -24,15 +22,14 @@ export type GenreDetailSlots<O extends CriteriaOverview> = {
   renderEssentialTracks?: (overview: O) => ReactNode;
 };
 
-export type GenreDetailExtrasProps<O extends CriteriaOverview> = GenreDetailSlots<O> & GenrePlaylistTracksSlots & {
+export type GenreDetailExtrasProps<O extends CriteriaOverview> = GenreDetailSlots<O> & GenreSelectionTracksSlots & {
   /** The shell already renders the overview image and its credit as its cover. */
   imageInCover?: boolean;
   genreUuid: GenreUuid;
-  genrePlaylist: CriteriaPlaylistMinimum | null;
   genreName?: string;
   selection?: GenreMusicSelection;
   wikidataId?: string | null;
-  scope: Scope;
+  scope: GenreScope;
   getBackendBaseUrl: () => string;
   criteriaOverviewSchema?: z.ZodType<O, unknown>;
   renderGenreDetailExtras?: (overview: O) => ReactNode;
@@ -40,6 +37,8 @@ export type GenreDetailExtrasProps<O extends CriteriaOverview> = GenreDetailSlot
   renderSongLink?: RenderSongLink;
   /** When set, the tracks list shows only this artist's songs in the genre. */
   artist?: { uuid: string; name: string } | null;
+  /** `false` disables the tracks' play: the genre has no playable songs. Undefined while its counts load. */
+  playable?: boolean;
   /** genre-tree-view's Family section, placed right after the Summary. */
   family: ReactNode;
 };
@@ -48,7 +47,6 @@ export type GenreDetailExtrasProps<O extends CriteriaOverview> = GenreDetailSlot
 export function GenreDetailExtras<O extends CriteriaOverview>({
   imageInCover = false,
   genreUuid,
-  genrePlaylist,
   genreName,
   selection,
   wikidataId,
@@ -61,6 +59,8 @@ export function GenreDetailExtras<O extends CriteriaOverview>({
   renderSummary,
   renderEssentialTracks,
   family,
+  artist,
+  playable,
   ...trackSlots
 }: GenreDetailExtrasProps<O>) {
   const trackNoun = useTrackNoun();
@@ -147,15 +147,14 @@ export function GenreDetailExtras<O extends CriteriaOverview>({
           )}
         </PanelSection>
       )}
-      <GenrePlaylistTracks
-        genreUuid={genreUuid}
-        genrePlaylist={genrePlaylist}
+      <GenreSelectionTracks
+        selection={{ genre: genreUuid, selection, ...(artist && { artistUuid: artist.uuid }) }}
         genreName={genreName}
-        selection={selection}
         scope={scope}
         getBackendBaseUrl={getBackendBaseUrl}
         renderArtistLink={renderArtistLink}
         renderSongLink={renderSongLink}
+        playable={playable}
         {...trackSlots}
       />
     </>

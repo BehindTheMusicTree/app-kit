@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { GenreCatalogueCountsSchema, GenrePlaylistSummarySchema } from "@behindthemusictree/app-kit/genre-tree";
+import { GenreCatalogueCountsSchema } from "@behindthemusictree/app-kit/genre-tree";
 import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
 import { render } from "../test-utils";
 import { GenreInfoPanelBody } from "./GenreInfoPanelBody";
@@ -15,24 +15,20 @@ const counts = (direct: number, global: number) => ({
   genreAndSubgenresTracksCount: { global, regional: direct, all: global },
 });
 
-function renderPanel(playlistCount: number) {
-  const playlist = GenrePlaylistSummarySchema.parse({
-    uuid: "3f0d7b1e-8a3c-4d57-9a53-2b7f4f9c0a11",
-    name: "Detroit Techno",
-    ...counts(0, playlistCount),
-  });
+const genreUuid = makeGenreUuid("genre");
+
+function renderPanel(playableCount: number) {
   const play = vi.fn().mockResolvedValue(undefined);
   render(<GenreInfoPanelBody
     family={null}
-    genreUuid={makeGenreUuid("genre")}
-    genrePlaylist={playlist}
-    catalogue={GenreCatalogueCountsSchema.parse(counts(10, 200))}
+    genreUuid={genreUuid}
+    playDetail={GenreCatalogueCountsSchema.parse(counts(0, playableCount))}
     scope="reference"
     getBackendBaseUrl={() => "https://backend.example.com"}
     playback={{ playing: null, play }}
-    band={{ node: { id: playlist.uuid, name: playlist.name, parentId: null, itemCount: playlistCount } }}
+    band={{ node: { id: genreUuid, name: "Detroit Techno", parentId: null, itemCount: playableCount } }}
   />);
-  return { play, playlist };
+  return { play };
 }
 
 describe("GenreInfoPanelBody music populations", () => {
@@ -43,11 +39,11 @@ describe("GenreInfoPanelBody music populations", () => {
   });
 
   it("plays the clicked scope", () => {
-    const { play, playlist } = renderPanel(139);
+    const { play } = renderPanel(139);
     fireEvent.click(screen.getByRole("button", { name: /^All/ }));
-    expect(play).toHaveBeenCalledWith(playlist, { coverage: "genreAndSubgenres", subgenres: "all" });
+    expect(play).toHaveBeenCalledWith({ uuid: genreUuid, name: "Detroit Techno" }, { coverage: "genreAndSubgenres", subgenres: "all" });
     fireEvent.click(screen.getByRole("button", { name: /^Global139/ }));
-    expect(play).toHaveBeenLastCalledWith(playlist, { coverage: "genreAndSubgenres", subgenres: "global" });
+    expect(play).toHaveBeenLastCalledWith({ uuid: genreUuid, name: "Detroit Techno" }, { coverage: "genreAndSubgenres", subgenres: "global" });
   });
 
   it("keeps an empty scope visible but disabled", () => {
@@ -57,8 +53,22 @@ describe("GenreInfoPanelBody music populations", () => {
     expect(screen.getByRole("button", { name: /^Global139/ })).toBeEnabled();
   });
 
-  it("disables every Play button for an empty playlist even when the catalogue has songs", () => {
+  it("disables every Play button for a genre without playable songs", () => {
     renderPanel(0);
     for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
+  });
+
+  it("shows no play actions while the counts load", () => {
+    const play = vi.fn();
+    render(<GenreInfoPanelBody
+      family={null}
+      genreUuid={genreUuid}
+      playDetail={null}
+      scope="reference"
+      getBackendBaseUrl={() => "https://backend.example.com"}
+      playback={{ playing: null, play }}
+      band={{ node: { id: genreUuid, name: "Detroit Techno", parentId: null, itemCount: 0 } }}
+    />);
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 });

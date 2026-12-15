@@ -1,25 +1,29 @@
+import { z } from "zod";
 import type { GenreTreeNode } from "@behindthemusictree/genre-tree-view";
-import type { CriteriaPlaylistSimple } from "@behindthemusictree/app-kit/genre-tree";
-import { genrePlaylistSize, type GenreTreeSizeMetric } from "./size-metric";
+import type { GenreSelectionCount, GenreSelectionNode } from "@behindthemusictree/app-kit/genre-tree";
+import { genreNodeSize, type GenreTreeSizeMetric } from "./size-metric";
 
-/** The tree nodes of a set of genre playlists, as every tree renderer and the host's detail panel see them. */
+// Grow sends side and scene as free strings; the tree renderer only knows these values, so anything else fails here.
+const SideSchema = z.enum(["core", "pop"]);
+const SceneSchema = z.enum(["commercial", "underground"]);
+
+/** The tree nodes of a set of genres, as every tree renderer and the host's detail panel see them. */
 export function toTreeNodes(
-  genrePlaylists: CriteriaPlaylistSimple[],
+  nodes: GenreSelectionNode[],
+  countsByGenreId: ReadonlyMap<string | null, GenreSelectionCount>,
   sizeMetric: GenreTreeSizeMetric,
   /** The open artist's footprint: every node outside it is muted. Omit it to mute nothing. */
   focusUuids?: ReadonlySet<string>,
 ): GenreTreeNode[] {
-  return genrePlaylists.map((genrePlaylist) => ({
-    id: genrePlaylist.uuid,
-    parentId: genrePlaylist.parent?.uuid ?? null,
-    name: genrePlaylist.name,
-    itemCount: genrePlaylistSize(genrePlaylist, sizeMetric),
-    actionable: Boolean(genrePlaylist.criteria),
-    detached: !genrePlaylist.criteria,
-    side: genrePlaylist.criteria?.side ?? undefined,
-    wikidataId: genrePlaylist.criteria?.wikidataId ?? null,
-    umbrella: genrePlaylist.isUmbrella,
-    scene: genrePlaylist.scene ?? undefined,
-    muted: focusUuids ? !focusUuids.has(genrePlaylist.uuid) : undefined,
+  return nodes.map((node) => ({
+    id: node.uuid,
+    parentId: node.displayParentId,
+    name: node.name,
+    itemCount: genreNodeSize(node, countsByGenreId.get(node.uuid), sizeMetric),
+    side: node.side ? SideSchema.parse(node.side) : undefined,
+    wikidataId: node.wikidataId,
+    umbrella: node.isUmbrella,
+    scene: node.scene ? SceneSchema.parse(node.scene) : undefined,
+    muted: focusUuids ? !focusUuids.has(node.uuid) : undefined,
   }));
 }

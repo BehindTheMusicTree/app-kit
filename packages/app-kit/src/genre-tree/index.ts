@@ -17,6 +17,7 @@ export * from "./useVisibleGenrePlaylists";
 export * from "./useVisibleGenres";
 export * from "./useGenreSelection";
 export * from "./lib/genre-selection";
+export * from "./lib/reference-scope";
 
 // Playback/track-list plumbing
 export * from "./TrackListContext";
@@ -38,6 +39,7 @@ export {
   TrackListOriginFromCriteriaPlaylist,
   TrackListOriginFromArtist,
   TrackListOriginFromGenreCatalogue,
+  TrackListOriginFromGenreSelection,
 } from "./models/TrackListOrigin";
 export type { ArtistTrackListOriginInput, ArtistSongsOrdering } from "./models/TrackListOrigin";
 export * from "./models/TrackListOriginType";
@@ -74,7 +76,7 @@ export * from "./schemas/track-playlist-rel/without-playlist";
 export { genreEndpoints, genreQueryKeys, genreSearchQueryKeys, genreUpdateMutationKey } from "./api/genres";
 export { artistEndpoints, artistQueryKeys } from "./api/artists";
 export { genrePlaylistEndpoints, genrePlaylistQueryKeys } from "./api/genre-playlists";
-export { libraryEndpoints, libraryQueryKeys } from "./api/library";
+export { libraryEndpoints, libraryQueryKeys, genreSelectionTrackQueryKey } from "./api/library";
 
 // Misc lib helpers
 export * from "./lib/rating";

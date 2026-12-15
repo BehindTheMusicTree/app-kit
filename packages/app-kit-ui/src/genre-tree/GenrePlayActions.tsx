@@ -5,12 +5,12 @@ import { ActionButton } from "@behindthemusictree/ui";
 import {
   genreMusicCount,
   genreMusicSelectionKey,
+  type GenreCatalogueCounts,
   type GenreMusicSelection,
 } from "@behindthemusictree/app-kit/genre-tree";
 import { usePlayer } from "@behindthemusictree/app-kit/player";
 
-import type { PlayableGenrePlaylist } from "./GenreInfoPanelBody";
-import type { GenrePlaylistPlayback } from "./playlist-tree/useGenrePlaylistPlayback";
+import type { GenreSelectionPlayback, PlayableGenre } from "./playlist-tree/useGenreSelectionPlayback";
 import { RegionGlobeIcon } from "./RegionGlobeIcon";
 import { TreeMarkIcon } from "./TreeMarkIcon";
 
@@ -34,14 +34,17 @@ function PlayIcon({ kind }: { kind: PlayIconKind }) {
   );
 }
 
-/** One option per way to scope a genre's playlist; a plain playlist has a single option. */
-function playOptions(playlist: PlayableGenrePlaylist): PlayOption[] {
-  if (!("genreOnlyTracksCount" in playlist)) return [{ key: "all", label: "Play", icon: "play", count: playlist.tracksCount }];
-  const direct: PlayOption = { key: "direct", label: "Genre", icon: "play", selection: { coverage: "genreOnly" }, count: genreMusicCount(playlist, { coverage: "genreOnly" }) };
-  const scopes = playlist.genreAndSubgenresTracksCount;
+/** The counts a genre's play options read: catalogue counts when the genre has them, otherwise its playable track count. */
+export type GenrePlayDetail = GenreCatalogueCounts | { tracksCount: number };
+
+/** One option per way to scope a genre; a genre without catalogue counts has a single option. */
+function playOptions(detail: GenrePlayDetail): PlayOption[] {
+  if (!("genreOnlyTracksCount" in detail)) return [{ key: "all", label: "Play", icon: "play", count: detail.tracksCount }];
+  const direct: PlayOption = { key: "direct", label: "Genre", icon: "play", selection: { coverage: "genreOnly" }, count: genreMusicCount(detail, { coverage: "genreOnly" }) };
+  const scopes = detail.genreAndSubgenresTracksCount;
   const inclusive = (label: string, icon: PlayIconKind, subgenres: "global" | "regional" | "all"): PlayOption => {
     const selection: GenreMusicSelection = { coverage: "genreAndSubgenres", subgenres };
-    return { key: subgenres, label, icon, selection, count: genreMusicCount(playlist, selection) };
+    return { key: subgenres, label, icon, selection, count: genreMusicCount(detail, selection) };
   };
   return "global" in scopes
     ? [direct, inclusive("Global", "tree", "global"), inclusive("Regional", "map", "regional"), inclusive("All", "tree-map", "all")]
@@ -49,19 +52,20 @@ function playOptions(playlist: PlayableGenrePlaylist): PlayOption[] {
 }
 
 type GenrePlayActionsProps = {
-  genrePlaylist: PlayableGenrePlaylist;
-  playback: GenrePlaylistPlayback;
+  genre: PlayableGenre;
+  detail: GenrePlayDetail;
+  playback: GenreSelectionPlayback;
 };
 
-/** Play buttons for a genre's playlist, each with the number of playable songs it covers; an empty one stays visible but disabled. */
-export default function GenrePlayActions({ genrePlaylist, playback }: GenrePlayActionsProps) {
+/** Play buttons for a genre, each with the number of playable songs it covers; an empty one stays visible but disabled. */
+export default function GenrePlayActions({ genre, detail, playback }: GenrePlayActionsProps) {
   const { isPlaying, setIsPlaying } = usePlayer();
-  const options = playOptions(genrePlaylist);
+  const options = playOptions(detail);
   return (
     <>
       {options.map((option) => {
         const isCurrent =
-          playback.playing?.uuid === genrePlaylist.uuid &&
+          playback.playing?.uuid === genre.uuid &&
           (option.selection === undefined || playback.playing.selectionKey === "" || playback.playing.selectionKey === genreMusicSelectionKey(option.selection).join());
         const playing = isCurrent && isPlaying;
         return (
@@ -77,7 +81,7 @@ export default function GenrePlayActions({ genrePlaylist, playback }: GenrePlayA
                 setIsPlaying(!isPlaying);
                 return;
               }
-              void playback.play(genrePlaylist, option.selection);
+              void playback.play(genre, option.selection);
             }}
           />
         );

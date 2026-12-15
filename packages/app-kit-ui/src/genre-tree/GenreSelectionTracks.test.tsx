@@ -3,12 +3,11 @@ import { screen, fireEvent, act } from "@testing-library/react";
 import { render } from "../test-utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const { useTrackListMock, usePlayerMock, fetchMock, showPopupMock, playbackMock } = vi.hoisted(() => ({
+const { useTrackListMock, usePlayerMock, showPopupMock, playbackMock } = vi.hoisted(() => ({
   showPopupMock: vi.fn(),
   playbackMock: vi.fn(),
   useTrackListMock: vi.fn(),
   usePlayerMock: vi.fn(),
-  fetchMock: vi.fn(),
 }));
 
 vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
@@ -21,9 +20,7 @@ vi.mock("@behindthemusictree/app-kit/player", async (importOriginal) => ({
 }));
 vi.mock("@behindthemusictree/app-kit/transport", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  usePlaybackFetch: () => ({ fetchBound: fetchMock }),
   usePlaybackContext: playbackMock,
-  parseWithLog: (_schema: unknown, data: unknown) => data,
 }));
 
 vi.mock("../popup/InternalErrorPopup", () => ({ default: () => null }));
@@ -36,37 +33,32 @@ vi.mock("@behindthemusictree/app-kit/auth", async (importOriginal) => ({
   useSession: () => ({ session: { accessToken: "token" }, sessionRestored: true }),
 }));
 
-import { GenrePlaylistTracks } from "./GenrePlaylistTracks";
+import { GenreSelectionTracks } from "./GenreSelectionTracks";
 import { PlayStates } from "@behindthemusictree/app-kit/player";
-import type { GenreMusicSelection, RenderArtistLink } from "@behindthemusictree/app-kit/genre-tree";
-import { makeGenrePlaylistUuid, makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
+import type { GenreSelection, RenderArtistLink } from "@behindthemusictree/app-kit/genre-tree";
+import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
 
-const genrePlaylist = { uuid: makeGenrePlaylistUuid("p1"), name: "Jazz" };
+const genre = makeGenreUuid("g1");
+const coverage = { coverage: "genreAndSubgenres" as const, subgenres: "regional" as const };
 const makeTracks = (count: number, prefix: string) =>
   Array.from({ length: count }, (_, i) => ({ uuid: `${prefix}${i}`, title: `Song ${prefix}${i}`, artists: null }));
-const songsPage = (results: unknown[], { next = false, total = results.length as number | null } = {}) => ({
-  overallTotal: total,
-  next: next ? "https://b/library/songs/?genre=g1&pageSize=100&cursor=CUR2" : null,
-  previous: null,
-  results,
-  page: null,
-  pageSize: 100,
-  totalPages: null,
+const songsPage = (tracks: unknown[], { nextPage = null, total = tracks.length }: { nextPage?: string | null; total?: number | null } = {}) => ({
+  tracks,
+  total,
+  nextPage,
 });
 
-describe("GenrePlaylistTracks", () => {
+describe("GenreSelectionTracks", () => {
   let observerCallback: IntersectionObserverCallback;
   const observe = vi.fn();
-  const fetchGenrePlaylistTracksPage = vi.fn();
-  const playNewTrackListFromGenrePlaylist = vi.fn().mockResolvedValue(undefined);
-  const playNewTrackListFromArtist = vi.fn().mockResolvedValue(undefined);
-  const playNewTrackListFromGenreCatalogue = vi.fn().mockResolvedValue(undefined);
+  const fetchGenreSelectionTracksPage = vi.fn();
+  const playNewTrackListFromGenreSelection = vi.fn().mockResolvedValue(undefined);
   const handlePlayPauseAction = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
     playbackMock.mockReturnValue({ key: null, ready: true });
-    useTrackListMock.mockReturnValue({ fetchGenrePlaylistTracksPage, playNewTrackListFromGenrePlaylist, playNewTrackListFromArtist, playNewTrackListFromGenreCatalogue });
+    useTrackListMock.mockReturnValue({ fetchGenreSelectionTracksPage, playNewTrackListFromGenreSelection });
     usePlayerMock.mockReturnValue({ playerTrackObject: null, playState: PlayStates.STOPPED, handlePlayPauseAction });
     vi.stubGlobal(
       "IntersectionObserver",
@@ -82,87 +74,77 @@ describe("GenrePlaylistTracks", () => {
   });
 
   const renderTracks = (
-    scope: "me" | "reference" = "reference",
+    selection: GenreSelection = { genre },
     renderArtistLink?: RenderArtistLink,
-    artist?: { uuid: string; name: string },
-    selection?: GenreMusicSelection,
-    playlist: typeof genrePlaylist | null = genrePlaylist,
+    playable?: boolean,
   ) =>
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <GenrePlaylistTracks
-          genreUuid={makeGenreUuid("g1")}
-          genrePlaylist={playlist}
+        <GenreSelectionTracks
+          selection={selection}
           genreName="Jazz"
-          scope={scope}
+          scope="reference"
           getBackendBaseUrl={() => "https://b"}
           renderArtistLink={renderArtistLink}
-          artist={artist}
-          selection={selection}
+          playable={playable}
         />
       </QueryClientProvider>,
     );
 
-  it("shows an empty personal list without a playlist instead of loading forever", () => {
-    renderTracks("me", undefined, undefined, undefined, null);
-    expect(screen.getByText("—")).toBeInTheDocument();
-    expect(fetchGenrePlaylistTracksPage).not.toHaveBeenCalled();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("lists the genre catalogue page by page and plays from the clicked song", async () => {
-    const page1 = makeTracks(2, "a");
-    const page2 = makeTracks(2, "b");
-    fetchMock
-      .mockResolvedValueOnce(songsPage(page1, { next: true, total: 250 }))
-      .mockResolvedValueOnce(songsPage(page2, { next: true, total: 250 }));
+  it("lists the selection's catalogue page by page and queues from the clicked song", async () => {
+    fetchGenreSelectionTracksPage
+      .mockResolvedValueOnce(songsPage(makeTracks(2, "a"), { nextPage: "CUR2", total: 250 }))
+      .mockResolvedValueOnce(songsPage(makeTracks(2, "b"), { total: 250 }));
 
     renderTracks();
 
     expect(await screen.findByRole("button", { name: "Play Song a1" })).toBeInTheDocument();
     expect(screen.getByText("Tracks (250)")).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith("library/songs/", true, false, {}, { genre: makeGenreUuid("g1"), pageSize: 100, withTotal: false, playableFirst: true });
+    expect(fetchGenreSelectionTracksPage).toHaveBeenNthCalledWith(1, { genre }, "catalogue", {});
 
     await act(async () => {
       observerCallback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
     });
     fireEvent.click(await screen.findByRole("button", { name: "Play Song b0" }));
 
-    expect(fetchMock).toHaveBeenLastCalledWith("library/songs/", true, false, {}, { genre: makeGenreUuid("g1"), pageSize: 100, withTotal: false, playableFirst: true, cursor: "CUR2" });
-    expect(fetchGenrePlaylistTracksPage).not.toHaveBeenCalled();
-    expect(playNewTrackListFromGenreCatalogue).toHaveBeenCalledWith({ uuid: makeGenreUuid("g1"), name: "Jazz" }, "reference", { startSongUuid: "b0" });
-    expect(playNewTrackListFromGenrePlaylist).not.toHaveBeenCalled();
+    expect(fetchGenreSelectionTracksPage).toHaveBeenNthCalledWith(2, { genre }, "catalogue", { cursor: "CUR2" });
+    expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith({ genre }, "reference", { label: "Jazz", startSongUuid: "b0" });
   });
 
-  it("lists and plays catalogue songs without a playlist", async () => {
-    fetchMock.mockResolvedValueOnce(songsPage(makeTracks(1, "regional")));
-    renderTracks("reference", undefined, undefined, undefined, null);
+  it("lists and queues a genre with its coverage and no playlist", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "regional")));
+    renderTracks({ genre, selection: coverage });
+
     expect(await screen.findByRole("list", { name: "Jazz tracks" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Play Song regional0" }));
-    expect(playNewTrackListFromGenreCatalogue).toHaveBeenCalledWith(
-      { uuid: makeGenreUuid("g1"), name: "Jazz" }, "reference", { startSongUuid: "regional0" },
+
+    expect(fetchGenreSelectionTracksPage).toHaveBeenCalledWith({ genre, selection: coverage }, "catalogue", {});
+    expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith(
+      { genre, selection: coverage }, "reference", { label: "Jazz", startSongUuid: "regional0" },
     );
   });
 
   it("restarts the catalogue when playback context changes", async () => {
     playbackMock.mockReturnValue({ key: "FR:1", ready: true });
-    fetchMock.mockResolvedValueOnce(songsPage(makeTracks(1, "old")))
+    fetchGenreSelectionTracksPage
+      .mockResolvedValueOnce(songsPage(makeTracks(1, "old")))
       .mockResolvedValueOnce(songsPage(makeTracks(1, "new")));
     const { rerender } = renderTracks();
     expect(await screen.findByRole("button", { name: "Play Song old0" })).toBeInTheDocument();
     playbackMock.mockReturnValue({ key: "AL:2", ready: true });
-    rerender(<GenrePlaylistTracks
-      genreUuid={makeGenreUuid("g1")} genrePlaylist={genrePlaylist}
-      scope="reference" getBackendBaseUrl={() => "https://b"}
-    />);
+    rerender(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <GenreSelectionTracks selection={{ genre }} scope="reference" getBackendBaseUrl={() => "https://b"} />
+      </QueryClientProvider>,
+    );
     expect(await screen.findByRole("button", { name: "Play Song new0" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Play Song old0" })).not.toBeInTheDocument();
   });
 
   it("keeps loading further pages after the section is collapsed and reopened", async () => {
-    fetchMock
-      .mockResolvedValueOnce(songsPage(makeTracks(2, "a"), { next: true, total: 250 }))
-      .mockResolvedValueOnce(songsPage(makeTracks(2, "b"), { next: true, total: 250 }));
+    fetchGenreSelectionTracksPage
+      .mockResolvedValueOnce(songsPage(makeTracks(2, "a"), { nextPage: "CUR2", total: 250 }))
+      .mockResolvedValueOnce(songsPage(makeTracks(2, "b"), { total: 250 }));
 
     renderTracks();
     await screen.findByRole("button", { name: "Play Song a1" });
@@ -181,30 +163,22 @@ describe("GenrePlaylistTracks", () => {
     expect(await screen.findByRole("button", { name: "Play Song b0" })).toBeInTheDocument();
   });
 
-  it("plays an artist catalogue song independently of playlist membership", async () => {
-    const artist = { uuid: "a1", name: "Band" };
-    fetchMock.mockResolvedValueOnce(songsPage(makeTracks(1, "x")));
+  it("lists and queues an artist's songs in the genre by title", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "x")));
+    const selection = { genre, artistUuid: "a1", selection: { coverage: "genreAndSubgenres" as const, subgenres: "regional" as const } };
 
-    const selection = { coverage: "genreAndSubgenres" as const, subgenres: "regional" as const };
-    renderTracks("reference", undefined, artist, selection);
+    renderTracks(selection);
 
     fireEvent.click(await screen.findByRole("button", { name: "Play Song x0" }));
 
-    expect(fetchMock).toHaveBeenCalledWith(
-      "library/songs/",
-      true,
-      false,
-      {},
-      { genre: makeGenreUuid("g1"), artist: "a1", coverage: "genre_and_subgenres", subgenres: "regional", pageSize: 100, withTotal: false, playableFirst: true },
-    );
-    expect(playNewTrackListFromArtist).toHaveBeenCalledWith(artist, "reference", {
-      startSongUuid: "x0", ordering: "title", genreUuid: makeGenreUuid("g1"), selection,
+    expect(fetchGenreSelectionTracksPage).toHaveBeenCalledWith(selection, "catalogue", { ordering: "title" });
+    expect(playNewTrackListFromGenreSelection).toHaveBeenCalledWith(selection, "reference", {
+      label: "Jazz", ordering: "title", startSongUuid: "x0",
     });
-    expect(playNewTrackListFromGenrePlaylist).not.toHaveBeenCalled();
   });
 
   it("shows a dash for an empty catalogue and no count when the total is null", async () => {
-    fetchMock.mockResolvedValueOnce(songsPage([], { total: null }));
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage([], { total: null }));
 
     renderTracks();
 
@@ -213,7 +187,7 @@ describe("GenrePlaylistTracks", () => {
   });
 
   it("shows an error with a retry instead of a dash when the request fails", async () => {
-    fetchMock.mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
+    fetchGenreSelectionTracksPage.mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
 
     renderTracks();
 
@@ -224,19 +198,11 @@ describe("GenrePlaylistTracks", () => {
     expect(await screen.findByRole("button", { name: "Play Song a0" })).toBeInTheDocument();
   });
 
-  it("shows the error state when the next link carries no cursor", async () => {
-    fetchMock.mockResolvedValueOnce({ ...songsPage(makeTracks(1, "a")), next: "https://b/library/songs/?genre=g1" });
-
-    renderTracks();
-
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
-  });
-
-  it("lists artists, logs and shows an error popup when playing fails", async () => {
+  it("logs and shows an error popup when queueing fails", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const failure = new Error("boom");
-    playNewTrackListFromGenreCatalogue.mockRejectedValueOnce(failure);
-    fetchMock.mockResolvedValueOnce(songsPage([{ uuid: "t1", title: "Song", artists: [{ uuid: "x", name: "A" }, { uuid: "y", name: "B" }] }]));
+    playNewTrackListFromGenreSelection.mockRejectedValueOnce(failure);
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage([{ uuid: "t1", title: "Song", artists: [{ uuid: "x", name: "A" }, { uuid: "y", name: "B" }] }]));
 
     renderTracks();
     const button = await screen.findByRole("button", { name: "Play Song — A, B" });
@@ -244,26 +210,26 @@ describe("GenrePlaylistTracks", () => {
       fireEvent.click(button);
     });
 
-    expect(errorSpy).toHaveBeenCalledWith("Failed to play genre playlist:", failure);
+    expect(errorSpy).toHaveBeenCalledWith("Failed to play genre tracks:", failure);
     expect(showPopupMock).toHaveBeenCalledTimes(1);
     errorSpy.mockRestore();
   });
 
   it("links artist names when renderArtistLink is set", async () => {
-    fetchMock.mockResolvedValueOnce(songsPage([{ uuid: "t1", title: "Song", artists: [{ uuid: "x", name: "A" }] }]));
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage([{ uuid: "t1", title: "Song", artists: [{ uuid: "x", name: "A" }] }]));
 
-    renderTracks("reference", (artist) => <a href={`/artists/${artist.uuid}`}>{artist.name}</a>);
+    renderTracks({ genre }, (artist) => <a href={`/artists/${artist.uuid}`}>{artist.name}</a>);
 
     expect(await screen.findByRole("link", { name: "A" })).toHaveAttribute("href", "/artists/x");
   });
 
   it("does not play when the row text is clicked", async () => {
-    fetchMock.mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
 
     renderTracks();
     fireEvent.click(await screen.findByText("Song a0"));
 
-    expect(playNewTrackListFromGenrePlaylist).not.toHaveBeenCalled();
+    expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
   });
 
   it("toggles play/pause on the current track instead of restarting the list", async () => {
@@ -272,27 +238,37 @@ describe("GenrePlaylistTracks", () => {
       playState: PlayStates.PLAYING,
       handlePlayPauseAction,
     });
-    fetchMock.mockResolvedValueOnce(songsPage(makeTracks(2, "a")));
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(2, "a")));
 
     renderTracks();
     fireEvent.click(await screen.findByRole("button", { name: "Pause Song a0" }));
 
     expect(handlePlayPauseAction).toHaveBeenCalledTimes(1);
-    expect(playNewTrackListFromGenrePlaylist).not.toHaveBeenCalled();
+    expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Play Song a1" })).toBeInTheDocument();
   });
 
-  it("shows a dash when the me playlist has no tracks", async () => {
-    fetchGenrePlaylistTracksPage.mockResolvedValueOnce({ tracks: [], total: 0, nextPage: null });
+  it("disables every row's play when the selection has no playable songs", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
 
-    renderTracks("me");
+    renderTracks({ genre }, undefined, false);
 
-    expect(await screen.findByText("—")).toBeInTheDocument();
-    expect(fetchGenrePlaylistTracksPage).toHaveBeenCalledWith(makeGenrePlaylistUuid("p1"), "me", 1);
+    const button = await screen.findByRole("button", { name: "Song a0" });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
+  });
+
+  it("keeps rows playable while the selection's playable state is unknown", async () => {
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
+
+    renderTracks({ genre }, undefined, undefined);
+
+    expect(await screen.findByRole("button", { name: "Play Song a0" })).toBeEnabled();
   });
 
   it("greys out an unplayable track without showing its reason", async () => {
-    fetchMock.mockResolvedValueOnce(songsPage([{ uuid: "x", title: "Blocked", artists: null, youtubeVideo: { id: "v1", unplayableReason: "private" }, musicbrainzRecordingId: null }]));
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage([{ uuid: "x", title: "Blocked", artists: null, youtubeVideo: { id: "v1", unplayableReason: "private" }, musicbrainzRecordingId: null }]));
 
     renderTracks();
 
@@ -302,11 +278,11 @@ describe("GenrePlaylistTracks", () => {
     expect(screen.queryByText("Private video")).not.toBeInTheDocument();
     expect(screen.getByRole("listitem")).toHaveClass("opacity-50");
     fireEvent.click(button);
-    expect(playNewTrackListFromGenrePlaylist).not.toHaveBeenCalled();
+    expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
   });
 
   it("shows a song without a video without an availability reason", async () => {
-    fetchMock.mockResolvedValueOnce(songsPage([{ uuid: "x", title: "Lucky", artists: null, youtubeVideo: null, musicbrainzRecordingId: null }]));
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage([{ uuid: "x", title: "Lucky", artists: null, youtubeVideo: null, musicbrainzRecordingId: null }]));
 
     renderTracks();
 
@@ -315,7 +291,7 @@ describe("GenrePlaylistTracks", () => {
   });
 
   it("links tracks with an MBID to MusicBrainz without starting playback", async () => {
-    fetchMock.mockResolvedValueOnce(songsPage([
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage([
         { uuid: "m", title: "Linked", artists: null, youtubeVideo: { id: "v1", unplayableReason: null }, musicbrainzRecordingId: "b1e6a1c8-0e3d-4d3d-9d2e-2f6c1a2b3c4d" },
         { uuid: "n", title: "Unlinked", artists: null, youtubeVideo: { id: "v1", unplayableReason: null }, musicbrainzRecordingId: null },
       ]));
@@ -327,17 +303,16 @@ describe("GenrePlaylistTracks", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.queryByRole("link", { name: "View Unlinked on MusicBrainz" })).not.toBeInTheDocument();
     fireEvent.click(link);
-    expect(playNewTrackListFromGenrePlaylist).not.toHaveBeenCalled();
+    expect(playNewTrackListFromGenreSelection).not.toHaveBeenCalled();
   });
 
   it("renders the leading, actions and toolbar slots around each song", async () => {
-    fetchMock.mockResolvedValueOnce(songsPage(makeTracks(2, "a")));
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(2, "a")));
 
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <GenrePlaylistTracks
-          genreUuid={makeGenreUuid("g1")}
-          genrePlaylist={genrePlaylist}
+        <GenreSelectionTracks
+          selection={{ genre }}
           scope="reference"
           getBackendBaseUrl={() => "https://b"}
           renderTracksToolbar={() => <button type="button">Link tracks</button>}
@@ -349,13 +324,12 @@ describe("GenrePlaylistTracks", () => {
 
     expect(await screen.findByRole("checkbox", { name: "Select Song a0 #0" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Link tracks" })).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Select Song a0 #0" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Select Song a1 #1" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Unlink Song a1" })).toBeInTheDocument();
   });
 
   it("renders no slot content by default", async () => {
-    fetchMock.mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
+    fetchGenreSelectionTracksPage.mockResolvedValueOnce(songsPage(makeTracks(1, "a")));
 
     renderTracks();
 

@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 
 import {
-  CriteriaPlaylistSimple,
-  ReparentCandidate,
+  GenreSelectionNode,
+  GenreUuidSchema,
   type GenreUuid,
   getReparentCandidates,
+  toGenreUuid,
   useUpdateGenre,
 } from "@behindthemusictree/app-kit/genre-tree";
 import type { Scope } from "@behindthemusictree/app-kit/transport";
@@ -18,8 +19,8 @@ import GenreSearch from "./GenreSearch";
 export type ParentChange = { genre: GenreUuid; from: GenreUuid | null; to: GenreUuid | null };
 
 type ChangeParentPopupProps = {
-  genrePlaylist: ReparentCandidate;
-  genrePlaylists: CriteriaPlaylistSimple[];
+  node: GenreSelectionNode;
+  nodes: GenreSelectionNode[];
   scope: Scope;
   getBackendBaseUrl: () => string;
   onClose: () => void;
@@ -27,27 +28,22 @@ type ChangeParentPopupProps = {
 };
 
 export default function ChangeParentPopup({
-  genrePlaylist,
-  genrePlaylists,
+  node,
+  nodes,
   scope,
   getBackendBaseUrl,
   onClose,
   onParentChanged,
 }: ChangeParentPopupProps) {
   const { mutate, isPending, formErrors } = useUpdateGenre(scope, getBackendBaseUrl);
-  const candidates = useMemo(
-    () => getReparentCandidates(genrePlaylists, genrePlaylist.uuid),
-    [genrePlaylists, genrePlaylist.uuid],
-  );
+  const candidates = useMemo(() => getReparentCandidates(nodes, GenreUuidSchema.parse(node.uuid)), [nodes, node.uuid]);
+  const parent = nodes.find(({ uuid }) => uuid === node.displayParentId);
 
   const [confirmingRoot, setConfirmingRoot] = useState(false);
 
   const handleMove = (to: GenreUuid | null) => {
-    const genre = genrePlaylist.criteria.uuid;
-    const parentPlaylistUuid = genrePlaylist.parent?.uuid;
-    const from = parentPlaylistUuid
-      ? (genrePlaylists.find(({ uuid }) => uuid === parentPlaylistUuid)?.criteria?.uuid ?? null)
-      : null;
+    const genre = GenreUuidSchema.parse(node.uuid);
+    const from = toGenreUuid(node.displayParentId);
     mutate(
       { uuid: genre, data: { parent: to } },
       {
@@ -59,7 +55,7 @@ export default function ChangeParentPopup({
     );
   };
 
-  const handleSelect = (newParent: ReparentCandidate) => handleMove(newParent.criteria.uuid);
+  const handleSelect = (newParent: GenreSelectionNode) => handleMove(GenreUuidSchema.parse(newParent.uuid));
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -70,15 +66,15 @@ export default function ChangeParentPopup({
   }, [onClose]);
 
   return (
-    <BasePopup title={`Change parent of ${genrePlaylist.name}`} onClose={onClose} showCancelButton fitContent>
+    <BasePopup title={`Change parent of ${node.name}`} onClose={onClose} showCancelButton fitContent>
       <p className="mb-3 text-body text-[var(--color-text-muted)]">
-        Current parent: {genrePlaylist.parent?.name ?? "none"}
+        Current parent: {parent?.name ?? "none"}
       </p>
-      {genrePlaylist.parent &&
+      {parent &&
         (confirmingRoot ? (
           <div className="mb-3 text-sm">
             <p className="mb-2">
-              {genrePlaylist.name} and its descendants will no longer be under {genrePlaylist.parent.name}.
+              {node.name} and its descendants will no longer be under {parent.name}.
             </p>
             <PopupButtons alignment="left">
               <Button disabled={isPending} onClick={() => handleMove(null)}>
@@ -98,7 +94,7 @@ export default function ChangeParentPopup({
         ))}
       <div aria-busy={isPending} className={isPending ? "pointer-events-none opacity-60" : undefined}>
         <GenreSearch
-          genrePlaylists={candidates}
+          nodes={candidates}
           onSelect={handleSelect}
           placeholder="Search a new parent…"
         />

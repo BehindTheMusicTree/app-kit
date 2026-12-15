@@ -2,26 +2,22 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   CriteriaOverviewSchema,
   ReferenceGenreDetailedSchema,
-  ReferenceGenrePlaylistSchema,
 } from "@behindthemusictree/app-kit/genre-tree";
 
 const genre = { uuid: "00000000-0000-4000-8000-000000000001", name: "Jazz", tmtId: null };
-const playlist = { uuid: "00000000-0000-4000-8000-000000000002", name: "Jazz" };
 const counts = { genreOnlyTracksCount: 1, genreAndSubgenresTracksCount: { all: 1 } };
-const tree = [{
-  ...playlist, ...counts, parent: null, root: playlist,
-  criteria: {
-    ...genre, wikidataId: null, parent: null, createdOn: "2026-01-01T00:00:00Z", side: "core", treeName: "global",
-    primaryParents: [], secondaryParents: [],
-  },
-  catalogue: counts, tracksCount: 1, songsCount: 1, createdOn: "2026-01-01T00:00:00Z",
-  updatedOn: null, isUnacceptedRoot: false, isUmbrella: false, scene: null,
-}];
-ReferenceGenrePlaylistSchema.parse(tree);
+const tree = {
+  revision: "00000000-0000-4000-8000-000000000003",
+  nodes: [{
+    uuid: genre.uuid, name: genre.name, treeName: "global", displayParentId: null, rootId: genre.uuid,
+    scene: null, isUnacceptedRoot: false, tmtId: null, side: null, isUmbrella: false, wikidataId: null, viewsCount: 0,
+  }],
+  edges: [],
+};
+const groupedCounts = { results: [{ genreId: genre.uuid, catalogueCount: 1, playableCount: 1 }] };
 const detail = {
   ...genre, wikidataId: null, isOverview: false, summary: "Jazz summary.", parent: null, root: { ...genre, wikidataId: null },
-  children: [], ascendants: [], ancestorEdges: [], catalogue: counts,
-  criteriaPlaylist: { ...playlist, ...counts }, essentialSongs: [], side: null,
+  children: [], ascendants: [], ancestorEdges: [], catalogue: counts, criteriaPlaylist: { uuid: "00000000-0000-4000-8000-000000000002", name: "Jazz", ...counts }, essentialSongs: [], side: null,
   tracksCount: 1, createdOn: "2026-01-01T00:00:00Z", updatedOn: null,
 };
 ReferenceGenreDetailedSchema.parse(detail);
@@ -38,7 +34,8 @@ async function openJazz(page: Page, width: number) {
     const path = new URL(route.request().url()).pathname
       .replace("/api/grow-prototype-proxy", "").replace(/\/$/, "");
     const responses: Record<string, unknown> = {
-      "/genre-playlists/tree": tree,
+      "/genres/tree": tree,
+      "/genres/selection-counts/grouped": groupedCounts,
       [`/genres/${genre.uuid}`]: detail,
       [`/genres/${genre.uuid}/overview`]: overview,
       [`/genres/${genre.uuid}/history`]: [],
@@ -48,6 +45,11 @@ async function openJazz(page: Page, width: number) {
         page: 1, pageSize: 20, totalPages: 0,
       },
     };
+    if (path === "/genres/selection-counts") {
+      const genreId = new URL(route.request().url()).searchParams.get("genre");
+      await route.fulfill({ json: { genreId, catalogueCount: 1, playableCount: 1 } });
+      return;
+    }
     if (!(path in responses)) {
       unexpectedRequests.push(path);
       await route.abort();

@@ -22,19 +22,20 @@ import type {
 
 import {
   CriteriaMinimum,
-  CriteriaPlaylistSimple,
+  toCriteriaMinimum,
   toGenreUuid,
+  type GenreScope,
+  type GenreSelectionNode,
   type GenreUuid,
   type ArtistSearchResult,
   type RenderSongLink,
   type SongSearchResult,
 } from "@behindthemusictree/app-kit/genre-tree";
 import { CriteriaOverview } from "@behindthemusictree/app-kit/genre-tree";
-import { Scope } from "@behindthemusictree/app-kit/transport";
 import { useGenreTreeViewState, useArtist, useUpdateGenre, genreUpdateMutationKey } from "@behindthemusictree/app-kit/genre-tree";
 import { usePopup } from "@behindthemusictree/app-kit/popup";
 import type { GenreDetailSlots } from "./GenreDetailExtras";
-import type { GenrePlaylistTracksSlots } from "./GenrePlaylistTracks";
+import type { GenreSelectionTracksSlots } from "./GenreSelectionTracks";
 import type { HostOverlayPanel } from "./overlayPanel";
 import { toTreeNodes } from "./playlist-tree/toTreeNodes";
 import { toGenreNodeStyles } from "./playlist-tree/toGenreNodeStyles";
@@ -49,8 +50,8 @@ import { useGenreDetailContent } from "./GenreDetailPanel";
 import ChangeParentPopup, { type ParentChange } from "./ChangeParentPopup";
 import { useEntityPanel } from "./useEntityPanel";
 import { SizeMetricToggle } from "./SizeMetricToggle";
-import { hasViewsCount, type GenreTreeSizeMetric } from "./playlist-tree/size-metric";
-import { useGenrePlaylistPlayback, type GenrePlaylistPlayback } from "./playlist-tree/useGenrePlaylistPlayback";
+import type { GenreTreeSizeMetric } from "./playlist-tree/size-metric";
+import { useGenreSelectionPlayback } from "./playlist-tree/useGenreSelectionPlayback";
 import type { GetGenreTreeShareUrl, GenreTreeShareTarget } from "./share";
 
 export type { FocusChangeReason } from "@behindthemusictree/genre-tree-view";
@@ -67,10 +68,13 @@ export type ArtistSearchProps =
       artistSearchBaseUrl?: () => string;
     };
 
+// Grow sends side as a free string; the tree renderer only knows these two values.
+const GenreSideSchema = z.enum(["core", "pop"]);
+
 const NO_POP_ROOT_MESSAGE = "This genre tree has no 'Mainstream Pop' root yet.";
 
 export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = {
-  scope: Scope;
+  scope: GenreScope;
   /** "regions" lays the info panel out in the brand's left/center/right columns (see brand `--layout-center-*`). */
   placement?: "default" | "regions";
   handleGenreCreationAction: (parent: CriteriaMinimum | null) => void;
@@ -159,7 +163,7 @@ export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = 
   getShareUrl?: GetGenreTreeShareUrl;
 } & ArtistSearchProps &
   GenreDetailSlots<O> &
-  GenrePlaylistTracksSlots &
+  GenreSelectionTracksSlots &
   GenreFocusProps & {
     /** Appended to a selected genre's panel, e.g. destructive actions. */
     renderDangerZone?: (node: GenreTreeNode) => ReactNode;
@@ -266,15 +270,13 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     isError,
     refetch,
     isFetching: isTreeFetching,
-    genrePlaylistByNodeId,
-    visibleGenrePlaylists,
+    nodes,
+    countsByGenreId,
     focusUuids,
     selectedGenreUuid,
+    selectedNode,
     selectGenre,
-    selectedNodeId,
-    selectedGenrePlaylist,
     selectNode,
-    selectGenrePlaylist,
     clearSelection,
     canShowPopCore,
     allowWheelRotation: internalAllowWheelRotation,
@@ -294,7 +296,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   const busy = deferredSizeMetric !== sizeMetric || isTreeFetching || isGenreUpdating;
   // The artist detail can load after the filtered counts, so use the UUID as the filter state.
   const isArtistFiltered = artistUuid !== null;
-  const canSizeByViews = !isArtistFiltered && hasViewsCount(visibleGenrePlaylists);
+  const canSizeByViews = !isArtistFiltered;
 
   const artistResult = useArtist(artistUuid, artistSearchBaseUrl ?? getBackendBaseUrl);
   const filterArtistName = artistResult.status === "success" ? artistResult.artist.name : null;
@@ -302,9 +304,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     () => (artistUuid !== null && filterArtistName !== null ? { uuid: artistUuid, name: filterArtistName } : null),
     [artistUuid, filterArtistName],
   );
-  const hasSelectedGenreNode =
-    selectedGenrePlaylist !== undefined && visibleGenrePlaylists.some(({ uuid }) => uuid === selectedGenrePlaylist.uuid);
-  const playback = useGenrePlaylistPlayback({ scope, genrePlaylists: visibleGenrePlaylists, artist: filterArtist });
+  const playback = useGenreSelectionPlayback({ scope, artist: filterArtist });
   const openArtist = (uuid: string) => {
     if (selectedGenreUuid !== null) clearSelection();
     if (songUuid !== null) changeSong(null);
@@ -343,13 +343,13 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
           {artist.name}
         </button>
       ));
-  const getGenrePath = (genre: CriteriaMinimum): CriteriaPlaylistSimple[] => {
-    const path: CriteriaPlaylistSimple[] = [];
-    let current = visibleGenrePlaylists.find((playlist) => playlist.criteria?.uuid === genre.uuid);
+  const getGenrePath = (genre: CriteriaMinimum): GenreSelectionNode[] => {
+    const path: GenreSelectionNode[] = [];
+    let current = nodes.find((node) => node.uuid === genre.uuid);
     while (current) {
       path.unshift(current);
-      const parentUuid: string | undefined = current.parent?.uuid;
-      current = parentUuid ? visibleGenrePlaylists.find((playlist) => playlist.uuid === parentUuid) : undefined;
+      const parentUuid: string | null = current.displayParentId;
+      current = parentUuid ? nodes.find((node) => node.uuid === parentUuid) : undefined;
     }
     return path;
   };
@@ -380,9 +380,9 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
       onClose: () => changeArtist(null),
     },
     getGenrePath,
-    onSelectGenrePlaylist: (genrePlaylist) => {
+    onSelectGenreNode: (node) => {
       changeSong(null);
-      selectGenrePlaylist(genrePlaylist);
+      selectGenre(toGenreUuid(node.uuid));
     },
   });
   // A host panel takes precedence over the genre's; a selected genre's panel replaces the artist's or song's, and the
@@ -420,14 +420,17 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   const hostPanel = { obscuredInset, onNodeStyleResolverChange: handleNodeStyleResolverChange };
 
   const nodeMetric: GenreTreeSizeMetric = isArtistFiltered || !canSizeByViews ? "songs" : deferredSizeMetric;
-  const treeNodes = useMemo(() => toTreeNodes(visibleGenrePlaylists, nodeMetric, focusUuids), [visibleGenrePlaylists, nodeMetric, focusUuids]);
+  const treeNodes = useMemo(
+    () => toTreeNodes(nodes, countsByGenreId, nodeMetric, focusUuids),
+    [nodes, countsByGenreId, nodeMetric, focusUuids],
+  );
   const relations = useGenreNodeRelations(
     treeNodes,
-    !overlayPanel && hasSelectedGenreNode ? selectedNodeId : null,
+    !overlayPanel && selectedNode ? selectedNode.uuid : null,
     resolveStyle,
   );
 
-  const treeStyles = useMemo(() => toGenreNodeStyles(relations, visibleGenrePlaylists), [relations, visibleGenrePlaylists]);
+  const treeStyles = useMemo(() => toGenreNodeStyles(relations), [relations]);
 
   const validSelectedGenreUuid = toGenreUuid(selectedGenreUuid);
   const [selectionHistory, setSelectionHistory] = useState<{ current: GenreUuid | null; previous: GenreUuid | null }>({ current: validSelectedGenreUuid, previous: null });
@@ -443,35 +446,34 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     if (node !== null && songUuid !== null) changeSong(null);
     selectNode(node);
   };
-  const handleGenreSearchSelect = (genrePlaylist: CriteriaPlaylistSimple) => {
+  const handleGenreSearchSelect = (node: GenreSelectionNode) => {
     reopenPanel();
     if (songUuid !== null) changeSong(null);
-    selectGenrePlaylist(genrePlaylist);
+    selectGenre(toGenreUuid(node.uuid));
   };
 
   // Mirrors genre-tree-view's isZoomableNode: a node zooms when it has children and at most one pop-side child.
-  const selectedUuid = selectedGenrePlaylist?.uuid;
+  const selectedUuid = selectedNode?.uuid;
   const selectedChildren = selectedUuid
-    ? visibleGenrePlaylists.filter((genrePlaylist) => genrePlaylist.parent?.uuid === selectedUuid)
+    ? nodes.filter((node) => node.displayParentId === selectedUuid)
     : [];
   const canZoomIn =
     focus.onFocusGenreChange !== undefined &&
     selectedUuid !== undefined &&
     focus.focusGenreUuid !== selectedUuid &&
     selectedChildren.length > 0 &&
-    selectedChildren.filter((child) => child.criteria?.side === "pop").length <= 1;
+    selectedChildren.filter((child) => child.side === "pop").length <= 1;
   const handleGenreSearchZoomIn = () => {
     if (selectedUuid) focus.onFocusGenreChange?.(selectedUuid, "zoom-in");
   };
   const zoomInRef = useRef<(() => void) | undefined>(undefined);
   zoomInRef.current = canZoomIn ? handleGenreSearchZoomIn : undefined;
 
-  const genrePlaylist = selectedGenrePlaylist;
-  const criteria = genrePlaylist?.criteria;
-  const parentPlaylist = visibleGenrePlaylists.find(({ uuid }) => uuid === genrePlaylist?.parent?.uuid);
-  const canToggleSide = !readOnly && criteria !== undefined && criteria !== null && parentPlaylist !== undefined && parentPlaylist.parent === null;
-  const side = criteria?.side ?? "core";
-  const popSibling = canToggleSide && side === "core" ? visibleGenrePlaylists.find((sibling) => sibling.parent?.uuid === parentPlaylist.uuid && sibling.uuid !== genrePlaylist?.uuid && sibling.criteria?.side === "pop") : undefined;
+  const criteria = selectedNode ? toCriteriaMinimum(selectedNode) : undefined;
+  const parentNode = nodes.find(({ uuid }) => uuid === selectedNode?.displayParentId);
+  const canToggleSide = !readOnly && selectedNode !== undefined && parentNode !== undefined && parentNode.displayParentId === null;
+  const side = selectedNode?.side ? GenreSideSchema.parse(selectedNode.side) : "core";
+  const popSibling = canToggleSide && side === "core" ? nodes.find((sibling) => sibling.displayParentId === parentNode.uuid && sibling.uuid !== selectedNode?.uuid && sibling.side === "pop") : undefined;
   const shareTarget: GenreTreeShareTarget | undefined = validSelectedGenreUuid ? { kind: "genre", genreUuid: validSelectedGenreUuid, name: criteria?.name ?? "Genre", scope, artistUuid } : undefined;
   const shareUrl = shareTarget ? getShareUrlRef.current?.(shareTarget) ?? undefined : undefined;
   const genreContent = useGenreDetailContent<O>({
@@ -481,20 +483,19 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     expanded: isExpanded,
     treeStyles,
     playback,
-    genrePlaylist: selectedGenrePlaylist,
     band: {
       ...(relations ? { node: relations.node } : {}),
       shareTarget: shareUrl ? shareTarget : undefined, shareUrl,
       onZoomIn: zoomInRef.current,
       onAddChild: readOnly || !criteria ? undefined : () => handleGenreCreationAction(criteria),
       onRename: readOnly || !criteria ? undefined : () => handleGenreRenameAction(criteria),
-      onChangeParent: readOnly || !genrePlaylist || !criteria
+      onChangeParent: readOnly || !selectedNode
         ? undefined
         : () =>
             showPopup(
               <ChangeParentPopup
-                genrePlaylist={{ ...genrePlaylist, criteria }}
-                genrePlaylists={visibleGenrePlaylists}
+                node={selectedNode}
+                nodes={nodes}
                 scope={scope}
                 getBackendBaseUrl={getBackendBaseUrl}
                 onClose={hidePopup}
@@ -506,7 +507,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
         ? () => updateGenre({ uuid: criteria.uuid, data: { side: side === "pop" ? "core" : "pop" } })
         : undefined,
       toggleSideDisabledReason: popSibling
-        ? `${popSibling.name} is already the pop side of ${parentPlaylist?.name}`
+        ? `${popSibling.name} is already the pop side of ${parentNode?.name}`
         : undefined,
       additionalActions,
     },
@@ -629,7 +630,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
           onArtistSelect={(artist) => { openArtist(artist.uuid); onArtistSelect?.(artist); }}
           onSongSelect={(song) => { openSong(song.uuid); onSongSelect?.(song); }}
           SearchGroups={SearchGroups}
-          genrePlaylists={visibleGenrePlaylists}
+          nodes={nodes}
           onSelect={handleGenreSearchSelect}
           onSelectGenre={(uuid) => { reopenPanel(); if (songUuid) changeSong(null); selectGenre(uuid); }}
           selectedName={titleInSearch ? activePanel?.searchName ?? null : null}
@@ -734,7 +735,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
               <GenreTreeWheelHandoff skeleton={<GenreTreeWheelSkeleton />} onRevealedChange={setIsWheelRevealed}>
                 <GenrePlaylistTreeWheelRadialPopCore
                   scope={scope}
-                  genrePlaylists={visibleGenrePlaylists}
+                  nodes={nodes}
+                  countsByGenreId={countsByGenreId}
                   focusUuids={focusUuids}
                   handleGenreCreationAction={handleGenreCreationAction}
                   handleGenreRenameAction={handleGenreRenameAction}
@@ -743,7 +745,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
                                                       onNodeHover={handleNodeHover}
                   {...hostPanel}
                   playback={playback}
-                  selectedNodeId={selectedNodeId}
+                  selectedNodeId={selectedNode?.uuid ?? null}
                   readOnly={readOnly}
                   allowWheelRotation={allowWheelRotation}
                   sizeMetric={isArtistFiltered || !canSizeByViews ? "songs" : deferredSizeMetric}

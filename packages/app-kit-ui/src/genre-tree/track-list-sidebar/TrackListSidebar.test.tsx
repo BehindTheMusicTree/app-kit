@@ -23,7 +23,7 @@ import { TrackListOriginType } from "@behindthemusictree/app-kit/genre-tree";
 
 function makeTrackList(overrides: Record<string, unknown> = {}) {
   return {
-    origin: { label: "My Playlist", type: TrackListOriginType.GENRE_PLAYLIST },
+    origin: { label: "My Playlist", type: TrackListOriginType.GENRE_SELECTION },
     tracks: [
       { uuid: "t1", title: "Song One" },
       { uuid: "t2", title: "Song Two" },

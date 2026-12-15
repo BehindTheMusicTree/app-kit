@@ -11,16 +11,16 @@ vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useFetchGenreOverview: () => useFetchGenreOverviewMock(),
 }));
-vi.mock("./GenrePlaylistTracks", () => ({
-  GenrePlaylistTracks: (props: unknown) => {
+vi.mock("./GenreSelectionTracks", () => ({
+  GenreSelectionTracks: (props: unknown) => {
     tracksPropsMock(props);
-    return <div data-testid="genre-playlist-tracks" />;
+    return <div data-testid="genre-selection-tracks" />;
   },
 }));
 
 import { GenreDetailExtras, type GenreDetailExtrasProps } from "./GenreDetailExtras";
 import type { CriteriaOverview } from "@behindthemusictree/app-kit/genre-tree";
-import { makeGenrePlaylistUuid, makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
+import { makeGenreUuid } from "@behindthemusictree/app-kit/genre-tree/testing";
 
 const overview = { summary: "Default summary text", essentialSongs: [] } as unknown as CriteriaOverview;
 
@@ -28,7 +28,7 @@ const renderExtras = (overrides: Partial<GenreDetailExtrasProps<CriteriaOverview
   render(
     <GenreDetailExtras
       genreUuid={makeGenreUuid("g1")}
-      genrePlaylist={{ uuid: makeGenrePlaylistUuid("p1"), name: "Jazz" } as GenreDetailExtrasProps<CriteriaOverview>["genrePlaylist"]}
+      genreName="Jazz"
       scope="reference"
       getBackendBaseUrl={() => "https://b"}
       family={null}
@@ -199,7 +199,7 @@ describe("GenreDetailExtras", () => {
     expect(section).toContainElement(screen.getByText("Custom summary"));
   });
 
-  it("forwards the track slots to GenrePlaylistTracks", () => {
+  it("forwards the track slots to GenreSelectionTracks", () => {
     const renderSongLeading = vi.fn();
     const renderSongActions = vi.fn();
     const renderTracksToolbar = vi.fn();

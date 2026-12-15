@@ -4,15 +4,15 @@ import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { SEARCH_LEADING_BUTTON_CLASS } from "@behindthemusictree/ui";
 
-import { CriteriaPlaylistSimple, useGenreSearch } from "@behindthemusictree/app-kit/genre-tree";
+import { GenreSelectionNode, useGenreSearch } from "@behindthemusictree/app-kit/genre-tree";
 import { SearchBox, type SearchGroup } from "./search";
 
 /** @deprecated Use `SearchGroup`. */
 export type GenreSearchExtraGroup = SearchGroup;
 
-export type GenreSearchProps<T extends CriteriaPlaylistSimple = CriteriaPlaylistSimple> = {
-  genrePlaylists: T[];
-  onSelect: (genrePlaylist: T) => void;
+export type GenreSearchProps<T extends GenreSelectionNode = GenreSelectionNode> = {
+  nodes: T[];
+  onSelect: (node: T) => void;
   /** Name of the currently selected genre; fills the input whenever it changes. */
   selectedName?: string | null;
   /** When set, renders a "Previous" button left of the text and makes room for it. */
@@ -35,8 +35,8 @@ export type GenreSearchProps<T extends CriteriaPlaylistSimple = CriteriaPlaylist
   fullWidthBreakpoint?: "sm" | "md";
 };
 
-export default function GenreSearch<T extends CriteriaPlaylistSimple = CriteriaPlaylistSimple>({
-  genrePlaylists,
+export default function GenreSearch<T extends GenreSelectionNode = GenreSelectionNode>({
+  nodes,
   onSelect,
   selectedName = null,
   onClear,
@@ -52,7 +52,7 @@ export default function GenreSearch<T extends CriteriaPlaylistSimple = CriteriaP
   fullWidthBreakpoint = "md",
 }: GenreSearchProps<T>) {
   const { query, setQuery, results, canClear, clear, select } = useGenreSearch({
-    genrePlaylists,
+    nodes,
     onSelect,
     selectedName,
     onClear,
@@ -66,17 +66,17 @@ export default function GenreSearch<T extends CriteriaPlaylistSimple = CriteriaP
     {
       key: "genres",
       label: hasExtras ? "Genres" : undefined,
-      items: results.map((genrePlaylist) => ({
-        key: genrePlaylist.uuid,
+      items: results.map((node) => ({
+        key: node.uuid,
         content: (
           <>
-            {genrePlaylist.name}
-            {genrePlaylist.isUmbrella && (
+            {node.name}
+            {node.isUmbrella && (
               <span className="ml-2 text-caption italic text-[var(--color-text-muted)]">umbrella</span>
             )}
           </>
         ),
-        onSelect: () => select(genrePlaylist),
+        onSelect: () => select(node),
       })),
     },
     ...extraGroups.map((group) =>

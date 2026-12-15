@@ -11,8 +11,8 @@ export default class TrackList<T extends TrackBase = TrackBase> {
     public origin: TrackListOrigin,
     /** Tracks in the whole origin, loaded or not. */
     public total: number = tracks.length,
-    /** Next page to fetch, or null once every track is loaded. */
-    public nextPage: number | null = null,
+    /** Next page to fetch (a page number, or a continuation cursor for genre selections), or null once every track is loaded. */
+    public nextPage: number | string | null = null,
   ) {}
 }
 

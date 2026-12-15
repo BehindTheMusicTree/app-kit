@@ -1,13 +1,14 @@
 import { renderHook } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { GenreUuidSchema } from "./schemas/ids";
-import { useGenreSelectionCounts, useGenreSelectionTree, useGroupedGenreSelectionCounts } from "./useGenreSelection";
+import { GenreCatalogueCountsSchema } from "./schemas/genre-music";
+import { useGenreSelectionCounts, useGenreSelectionTree, useGenrePlayCounts, useGroupedGenreSelectionCounts } from "./useGenreSelection";
 
 type QueryContext = { signal: AbortSignal };
 const { fetch, session, treeQuery, playbackQuery } = vi.hoisted(() => ({
   fetch: vi.fn(),
   treeQuery: vi.fn<(options: { enabled: boolean; queryFn: (ctx: QueryContext) => unknown }) => void>(),
-  playbackQuery: vi.fn<(options: { enabled: boolean; queryFn: (request: ReturnType<typeof vi.fn>, ctx: QueryContext) => unknown }) => void>(),
+  playbackQuery: vi.fn<(options: { enabled: boolean; queryKey: unknown[]; queryFn: (request: ReturnType<typeof vi.fn>, ctx: QueryContext) => unknown }) => void>(),
   session: { sessionRestored: false, session: { accessToken: "token" } },
 }));
 vi.mock("../auth/SessionContext", () => ({ useSession: () => session }));
@@ -20,15 +21,30 @@ const genre = GenreUuidSchema.parse("33333333-3333-4333-8333-333333333333");
 const artist = "11111111-1111-4111-8111-111111111111";
 const context = { signal: new AbortController().signal };
 
-it("gates personal trees on session restoration and requests the genre tree", () => {
-  const { rerender } = renderHook(() => useGenreSelectionTree({ ...options, scope: "me" }));
-  expect(treeQuery.mock.lastCall?.[0].enabled).toBe(false);
-  session.sessionRestored = true;
-  rerender();
+it("requests the reference genre tree without a session", () => {
+  session.sessionRestored = false;
+  renderHook(() => useGenreSelectionTree(options));
   const tree = treeQuery.mock.lastCall![0];
   expect(tree.enabled).toBe(true);
   tree.queryFn(context);
-  expect(fetch).toHaveBeenCalledWith("genres/tree/", true, true, context);
+  expect(fetch).toHaveBeenCalledWith("genres/tree/", true, false, context);
+});
+
+it("refuses a forced personal scope before any request, even with a session", () => {
+  session.sessionRestored = true;
+  treeQuery.mockClear();
+  playbackQuery.mockClear();
+  fetch.mockClear();
+  const personal = { ...options, scope: "me" as const };
+  // @ts-expect-error genre selection only exists on the reference scope
+  expect(() => renderHook(() => useGenreSelectionTree(personal))).toThrow(/reference scope/);
+  // @ts-expect-error genre selection only exists on the reference scope
+  expect(() => renderHook(() => useGenreSelectionCounts(personal, null))).toThrow(/reference scope/);
+  // @ts-expect-error genre selection only exists on the reference scope
+  expect(() => renderHook(() => useGroupedGenreSelectionCounts(personal, artist, "r1"))).toThrow(/reference scope/);
+  expect(treeQuery).not.toHaveBeenCalled();
+  expect(playbackQuery).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 it("requests selection counts with genre filters and grouped counts only after a tree revision", () => {
@@ -44,4 +60,46 @@ it("requests selection counts with genre filters and grouped counts only after a
     genre, artist, coverage: "genre_and_subgenres", subgenres: "all",
   });
   expect(fetch).toHaveBeenCalledWith("genres/selection-counts/grouped/", true, false, context, { artist });
+});
+
+it("reads each offered coverage's playable count, never the catalogue's", () => {
+  const catalogue = GenreCatalogueCountsSchema.parse({ genreOnlyTracksCount: 2, genreAndSubgenresTracksCount: { global: 5, regional: 4, all: 6 } });
+  const playable: Record<string, number | undefined> = { genreOnly: 1, global: 3, regional: 2, all: 4 };
+  playbackQuery.mockImplementation((request: { queryKey: unknown[] }) => {
+    const last = request.queryKey.at(-1) as { selection: { coverage: string; subgenres?: string } } | null;
+    if (last === null) return { data: undefined };
+    const { selection } = last;
+    const key = selection.coverage === "genreOnly" ? "genreOnly" : selection.subgenres!;
+    return { data: playable[key] === undefined ? undefined : { genreId: genre, catalogueCount: 9, playableCount: playable[key] } };
+  });
+  const { result } = renderHook(() => useGenrePlayCounts(options, genre, catalogue, artist));
+
+  expect(result.current).toEqual({ genreOnlyTracksCount: 1, genreAndSubgenresTracksCount: { global: 3, regional: 2, all: 4 } });
+});
+
+it("reports no counts while an offered coverage is still loading", () => {
+  const catalogue = GenreCatalogueCountsSchema.parse({ genreOnlyTracksCount: 2, genreAndSubgenresTracksCount: { all: 6 } });
+  playbackQuery.mockImplementation((request: { queryKey: unknown[] }) => {
+    const last = request.queryKey.at(-1) as { selection: { coverage: string } } | null;
+    if (last === null) return { data: undefined };
+    return { data: last.selection.coverage === "genreOnly" ? { genreId: genre, catalogueCount: 2, playableCount: 1 } : undefined };
+  });
+  const { result } = renderHook(() => useGenrePlayCounts(options, genre, catalogue, null));
+
+  expect(result.current).toBeNull();
+});
+
+it("reports no counts, without throwing, when refetched responses disagree", () => {
+  const catalogue = GenreCatalogueCountsSchema.parse({ genreOnlyTracksCount: 2, genreAndSubgenresTracksCount: { all: 6 } });
+  // The genre-only refetch resolved before the all refetch: its count now exceeds the stale inclusive one.
+  const playable: Record<string, number> = { genreOnly: 4, all: 3 };
+  playbackQuery.mockImplementation((request: { queryKey: unknown[] }) => {
+    const last = request.queryKey.at(-1) as { selection: { coverage: string; subgenres?: string } } | null;
+    if (last === null) return { data: undefined };
+    const key = last.selection.coverage === "genreOnly" ? "genreOnly" : last.selection.subgenres!;
+    return { data: { genreId: genre, catalogueCount: 9, playableCount: playable[key] } };
+  });
+  const { result } = renderHook(() => useGenrePlayCounts(options, genre, catalogue, artist));
+
+  expect(result.current).toBeNull();
 });

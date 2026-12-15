@@ -8,13 +8,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
 import { useFetchWrapper } from "../transport/useFetchWrapper";
-import { useSession } from "../auth/SessionContext";
 import { useInvalidateAllGenrePlaylistQueries } from "./useGenrePlaylist";
 import { parseWithLog } from "../transport/lib/parse-with-log";
 import { PaginatedResponseSchema } from "../transport/lib/paginated-response";
 import { useQueryWithParse } from "../transport/lib/use-query-with-parse";
 import { useValidatedMutation } from "../transport/lib/use-validated-mutation";
 import { Scope } from "../transport/lib/scope";
+import { assertReferenceScope, type GenreScope } from "./lib/reference-scope";
 import { resourceRetry, toResourceResult, type ResourceResult } from "../transport/lib/resource-result";
 import { CriteriaDetailedSchema, CriteriaDetailed } from "./schemas/criteria/detailed";
 import { CriteriaOverviewSchema, CriteriaOverview } from "./schemas/criteria/overview";
@@ -24,47 +24,40 @@ import { CriteriaCreationSchema } from "./schemas/criteria/creation";
 import { CriteriaUpdateSchema } from "./schemas/criteria/update";
 import { GenreUuidSchema, toGenreUuid, type GenreUuid } from "./schemas/ids";
 import { genreEndpoints, genreQueryKeys, genreUpdateMutationKey } from "./api/genres";
-import { genreSelectionQueryKeys } from "./api/genres/queryKeys";
-
-/** The reference scope parses with the generated root, `me` with the local schema. */
-function schemaForScope<R, M>(scope: Scope, reference: z.ZodType<R, unknown>, me: z.ZodType<M, unknown>): z.ZodType<R | M, unknown> {
-  return scope === "reference" ? reference : me;
-}
 
 export function useListGenres(
   page = 1,
   pageSize: number | string = 50,
-  scope: Scope,
+  scope: GenreScope,
   getBackendBaseUrl: () => string,
 ) {
+  assertReferenceScope(scope);
   const { fetch } = useFetchWrapper(getBackendBaseUrl);
-  const { session, sessionRestored } = useSession();
-  const endpoint = scope === "reference" ? genreEndpoints.reference.list() : genreEndpoints.me.list();
 
   return useQueryWithParse({
-    queryKey: scope === "reference" ? genreQueryKeys.reference.list(page) : genreQueryKeys.me.list(page),
-    queryFn: () => fetch(endpoint, true, scope === "me", {}, { page, pageSize }),
-    schema: schemaForScope(scope, zV1GenresListResponse, PaginatedResponseSchema(CriteriaSimpleSchema)),
+    queryKey: genreQueryKeys.reference.list(page),
+    queryFn: () => fetch(genreEndpoints.reference.list(), true, false, {}, { page, pageSize }),
+    schema: zV1GenresListResponse,
     context: "useListGenres",
-    enabled: scope === "reference" || (sessionRestored && !!session?.accessToken),
+    enabled: true,
   });
 }
 
-export function useFetchGenre(scope: Scope, getBackendBaseUrl: () => string) {
+export function useFetchGenre(scope: GenreScope, getBackendBaseUrl: () => string) {
+  assertReferenceScope(scope);
   const { fetch } = useFetchWrapper(getBackendBaseUrl);
 
   return useCallback(
     async (id: GenreUuid): Promise<GenreDetail> => {
-      const endpoint = scope === "reference" ? genreEndpoints.reference.detail(id) : genreEndpoints.me.detail(id);
-      const response = await fetch(endpoint, true, scope === "me");
-      return parseWithLog(schemaForScope(scope, ReferenceGenreDetailedSchema, CriteriaDetailedSchema), response, "useFetchGenre");
+      const response = await fetch(genreEndpoints.reference.detail(id), true, false);
+      return parseWithLog(ReferenceGenreDetailedSchema, response, "useFetchGenre");
     },
-    [fetch, scope],
+    [fetch],
   );
 }
 
-/** The `me` genre detail, or the reference one as the API serves it. */
-export type GenreDetail = CriteriaDetailed | ReferenceGenreDetailed;
+/** The reference genre detail, as the API serves it. */
+export type GenreDetail = ReferenceGenreDetailed;
 
 export type UseGenreResult<D extends GenreDetail = GenreDetail> =
   | Exclude<ResourceResult<D>, { status: "success" }>
@@ -73,21 +66,20 @@ export type UseGenreResult<D extends GenreDetail = GenreDetail> =
 /** `id` may be a raw URL value: a malformed uuid is not found without a request. */
 export function useFetchGenreDetail<D extends GenreDetail = GenreDetail>(
   id: string | null,
-  scope: Scope,
+  scope: GenreScope,
   getBackendBaseUrl: () => string,
   // The default only applies when D is left at its GenreDetail default.
-  schema: z.ZodType<D, unknown> = schemaForScope(scope, ReferenceGenreDetailedSchema, CriteriaDetailedSchema) as unknown as z.ZodType<D, unknown>,
+  schema: z.ZodType<D, unknown> = ReferenceGenreDetailedSchema as unknown as z.ZodType<D, unknown>,
 ): UseGenreResult<D> {
+  assertReferenceScope(scope);
   const { fetch } = useFetchWrapper(getBackendBaseUrl);
-  const queryKeys = scope === "reference" ? genreQueryKeys.reference : genreQueryKeys.me;
-  const endpoints = scope === "reference" ? genreEndpoints.reference : genreEndpoints.me;
 
   const validUuid = toGenreUuid(id);
   // Disabled queries never run queryFn, so the empty placeholder is only a stable cache key.
   const genreUuid = validUuid ?? ("" as GenreUuid);
   const { data, error, isPending } = useQueryWithParse({
-    queryKey: scope === "reference" ? [...queryKeys.detail(genreUuid), getBackendBaseUrl(), "ancestorEdgesV1"] : queryKeys.detail(genreUuid),
-    queryFn: () => fetch(endpoints.detail(genreUuid), true, scope === "me"),
+    queryKey: [...genreQueryKeys.reference.detail(genreUuid), getBackendBaseUrl(), "ancestorEdgesV1"],
+    queryFn: () => fetch(genreEndpoints.reference.detail(genreUuid), true, false),
     schema,
     context: "useFetchGenreDetail",
     enabled: validUuid !== null,
@@ -99,56 +91,50 @@ export function useFetchGenreDetail<D extends GenreDetail = GenreDetail>(
 }
 
 /** The genre carrying a Wikidata item id: `undefined` while loading or disabled, `null` when the API has none. */
-export function useGenreByWikidataId(qid: string | null, scope: Scope, getBackendBaseUrl: () => string) {
+export function useGenreByWikidataId(qid: string | null, scope: GenreScope, getBackendBaseUrl: () => string) {
+  assertReferenceScope(scope);
   const { fetch } = useFetchWrapper(getBackendBaseUrl);
-  const queryKeys = scope === "reference" ? genreQueryKeys.reference : genreQueryKeys.me;
-  const endpoints = scope === "reference" ? genreEndpoints.reference : genreEndpoints.me;
   const { data, ...rest } = useQueryWithParse({
-    queryKey: queryKeys.byWikidataId(qid ?? ""),
-    queryFn: () => fetch(endpoints.list(), true, scope === "me", {}, { wikidataId: qid ?? "", pageSize: 1 }),
-    schema: schemaForScope(scope, zV1GenresListResponse, PaginatedResponseSchema(CriteriaMinimumSchema)),
+    queryKey: genreQueryKeys.reference.byWikidataId(qid ?? ""),
+    queryFn: () => fetch(genreEndpoints.reference.list(), true, false, {}, { wikidataId: qid ?? "", pageSize: 1 }),
+    schema: zV1GenresListResponse,
     context: "useGenreByWikidataId",
     enabled: qid !== null,
   });
   return { ...rest, data: data === undefined ? undefined : (data.results[0] ?? null) };
 }
 
-/** The `me` genre overview, or the reference one as the API serves it. */
+/** The reference genre overview, as the API serves it. */
 export type GenreOverview = CriteriaOverview | z.output<typeof zV1GenresOverviewRetrieveResponse>;
-
-const defaultOverviewSchema = (scope: Scope) => schemaForScope(scope, zV1GenresOverviewRetrieveResponse, CriteriaOverviewSchema);
 
 const GENRE_OVERVIEW_STALE_TIME_MS = 60_000;
 
 function useGenreOverviewQueryOptions<O extends GenreOverview>(
-  scope: Scope,
+  scope: GenreScope,
   getBackendBaseUrl: () => string,
   schema: z.ZodType<O, unknown>,
 ) {
+  assertReferenceScope(scope);
   const { fetch } = useFetchWrapper(getBackendBaseUrl);
 
   return useCallback(
-    (id: GenreUuid) => {
-      const queryKeys = scope === "reference" ? genreQueryKeys.reference : genreQueryKeys.me;
-      const endpoints = scope === "reference" ? genreEndpoints.reference : genreEndpoints.me;
-      return {
-        queryKey: queryKeys.overview(id),
-        queryFn: async () =>
-          parseWithLog(schema, await fetch(endpoints.overview(id), true, scope === "me"), "useFetchGenreOverview"),
-        staleTime: GENRE_OVERVIEW_STALE_TIME_MS,
-        retry: resourceRetry,
-      };
-    },
-    [fetch, scope, schema],
+    (id: GenreUuid) => ({
+      queryKey: genreQueryKeys.reference.overview(id),
+      queryFn: async () =>
+        parseWithLog(schema, await fetch(genreEndpoints.reference.overview(id), true, false), "useFetchGenreOverview"),
+      staleTime: GENRE_OVERVIEW_STALE_TIME_MS,
+      retry: resourceRetry,
+    }),
+    [fetch, schema],
   );
 }
 
 export function useFetchGenreOverview<O extends GenreOverview = GenreOverview>(
   id: GenreUuid | null,
-  scope: Scope,
+  scope: GenreScope,
   getBackendBaseUrl: () => string,
   // The default only applies when O is left at its GenreOverview default.
-  schema: z.ZodType<O, unknown> = defaultOverviewSchema(scope) as unknown as z.ZodType<O, unknown>,
+  schema: z.ZodType<O, unknown> = zV1GenresOverviewRetrieveResponse as unknown as z.ZodType<O, unknown>,
 ) {
   const queryOptions = useGenreOverviewQueryOptions(scope, getBackendBaseUrl, schema);
   // Disabled queries never run queryFn, so the empty placeholder is only a stable cache key.
@@ -156,9 +142,9 @@ export function useFetchGenreOverview<O extends GenreOverview = GenreOverview>(
 }
 
 export function usePrefetchGenreOverview<O extends GenreOverview = GenreOverview>(
-  scope: Scope,
+  scope: GenreScope,
   getBackendBaseUrl: () => string,
-  schema: z.ZodType<O, unknown> = defaultOverviewSchema(scope) as unknown as z.ZodType<O, unknown>,
+  schema: z.ZodType<O, unknown> = zV1GenresOverviewRetrieveResponse as unknown as z.ZodType<O, unknown>,
 ) {
   const queryClient = useQueryClient();
   const queryOptions = useGenreOverviewQueryOptions(scope, getBackendBaseUrl, schema);
@@ -177,10 +163,10 @@ function useRefreshGenreTree(scope: Scope) {
       queryClient.removeQueries({ queryKey: queryKeys.detail(deletedUuid) });
       queryClient.removeQueries({ queryKey: queryKeys.overview(deletedUuid) });
     }
+    // Reference selection reads nest under `queryKeys.all`; the personal scope has none to refresh.
     return Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.all }),
       ...(changedUuid ? [queryClient.invalidateQueries({ queryKey: queryKeys.detail(changedUuid) })] : []),
-      queryClient.invalidateQueries({ queryKey: genreSelectionQueryKeys.all }),
       invalidateAllGenrePlaylistQueries(),
     ]);
   };

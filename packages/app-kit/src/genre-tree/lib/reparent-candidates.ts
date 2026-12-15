@@ -1,40 +1,23 @@
-import { CriteriaPlaylistSimple } from "../schemas/criteria-playlist/simple";
-import { CriteriaMinimum } from "../schemas/criteria/minimum";
-import { GenrePlaylistUuid } from "../schemas/ids";
-
-export type ReparentCandidate = CriteriaPlaylistSimple & { criteria: CriteriaMinimum };
-
-const hasCriteria = (genrePlaylist: CriteriaPlaylistSimple): genrePlaylist is ReparentCandidate =>
-  genrePlaylist.criteria !== null;
+import type { GenreUuid } from "../schemas/ids";
+import type { GenreSelectionNode } from "../useGenreSelection";
 
 /**
- * Genres a genre can move under: not itself, not its current parent, not a descendant (which would form a cycle),
- * and not a criteria-less playlist (the "Genreless" root), which has no genre to reparent under.
+ * Genres a genre can move under: not itself, not its current parent, and not a descendant (which would form a cycle).
  */
-export const getReparentCandidates = (
-  genrePlaylists: CriteriaPlaylistSimple[],
-  genrePlaylistUuid: GenrePlaylistUuid,
-): ReparentCandidate[] => {
-  const parentUuidByUuid = new Map(genrePlaylists.map((genrePlaylist) => [genrePlaylist.uuid, genrePlaylist.parent?.uuid]));
-  const currentParentUuid = parentUuidByUuid.get(genrePlaylistUuid);
+export const getReparentCandidates = (nodes: GenreSelectionNode[], genreUuid: GenreUuid): GenreSelectionNode[] => {
+  const parentUuidByUuid = new Map(nodes.map((node) => [node.uuid, node.displayParentId]));
+  const currentParentUuid = parentUuidByUuid.get(genreUuid);
 
-  const isDescendant = (uuid: GenrePlaylistUuid): boolean => {
-    const seen = new Set<GenrePlaylistUuid>();
+  const isDescendant = (uuid: string): boolean => {
+    const seen = new Set<string>();
     let ancestorUuid = parentUuidByUuid.get(uuid);
     while (ancestorUuid && !seen.has(ancestorUuid)) {
-      if (ancestorUuid === genrePlaylistUuid) return true;
+      if (ancestorUuid === genreUuid) return true;
       seen.add(ancestorUuid);
       ancestorUuid = parentUuidByUuid.get(ancestorUuid);
     }
     return false;
   };
 
-  return genrePlaylists
-    .filter(hasCriteria)
-    .filter(
-      (genrePlaylist) =>
-        genrePlaylist.uuid !== genrePlaylistUuid &&
-        genrePlaylist.uuid !== currentParentUuid &&
-        !isDescendant(genrePlaylist.uuid),
-    );
+  return nodes.filter((node) => node.uuid !== genreUuid && node.uuid !== currentParentUuid && !isDescendant(node.uuid));
 };

@@ -8,7 +8,7 @@ vi.mock("@behindthemusictree/app-kit/popup", async (importOriginal) => ({
 
 vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useTrackList: () => ({ trackList: null, playNewTrackListFromGenrePlaylist: vi.fn() }),
+  useTrackList: () => ({ trackList: null, playNewTrackListFromGenreSelection: vi.fn() }),
 }));
 
 vi.mock("@behindthemusictree/app-kit/player", async (importOriginal) => ({
@@ -33,26 +33,29 @@ vi.stubGlobal(
 describe("GenrePlaylistTreeWheelRadialPopCore focus (real genre-tree-view)", () => {
   it("resets an unknown focusGenreUuid via onFocusGenreChange(null, rejected) without throwing", () => {
     const onFocusGenreChange = vi.fn();
-    const genrePlaylists = [
+    const nodes = [
       {
         uuid: "gp1",
         name: "Mainstream Pop",
-        parent: null,
-        root: { uuid: "gp1", name: "Mainstream Pop" },
-        tracksCount: 3,
-        viewsCount: 0,
-        criteria: { uuid: "c1", name: "Mainstream Pop" },
-        createdOn: "2024-01-01T00:00:00.000Z",
-        updatedOn: null,
+        treeName: "global",
+        displayParentId: null,
+        rootId: "gp1",
+        scene: null,
         isUnacceptedRoot: false,
+        tmtId: null,
+        side: null,
+        isUmbrella: false,
+        wikidataId: null,
+        viewsCount: 0,
       },
-    ] as GenrePlaylistTreeWheelRadialPopCoreProps<TrackBase>["genrePlaylists"];
+    ] as GenrePlaylistTreeWheelRadialPopCoreProps<TrackBase>["nodes"];
 
     expect(() =>
       render(
         <GenrePlaylistTreeWheelRadialPopCore
-          scope="me"
-          genrePlaylists={genrePlaylists}
+          scope="reference"
+          nodes={nodes}
+          countsByGenreId={new Map()}
           handleGenreCreationAction={vi.fn()}
           handleGenreRenameAction={vi.fn()}
           focusGenreUuid="unknown-uuid"

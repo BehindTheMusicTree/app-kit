@@ -1,5 +1,7 @@
 import type { V1LibrarySongsSelectionRetrieveData } from "@behindthemusictree/grow-api";
 import type { GenreUuid } from "../schemas/ids";
+import { CriteriaMinimumSchema, type CriteriaMinimum } from "../schemas/criteria/minimum";
+import type { GenreSelectionNode } from "../useGenreSelection";
 import { genreMusicQueryParams, type GenreMusicSelection } from "./genre-music-selection";
 
 export type GenreSelection = {
@@ -11,6 +13,21 @@ export type GenreSelection = {
 
 export type GenreSelectionMode = "catalogue" | "playable";
 
+export type GenreSelectionOrdering = NonNullable<V1LibrarySongsSelectionRetrieveData["query"]["ordering"]>;
+
+/**
+ * The coverage a reference genre plays when the user has not chosen one. Only the global tree offers global
+ * subgenres; regional trees support all subgenres alone.
+ */
+export function defaultGenreSelectionMusic(treeName: string): GenreMusicSelection {
+  return { coverage: "genreAndSubgenres", subgenres: treeName === "global" ? "global" : "all" };
+}
+
+/** The genre a selection node names, in the shape the create and rename popups take. Fails on a malformed node. */
+export function toCriteriaMinimum(node: GenreSelectionNode): CriteriaMinimum {
+  return CriteriaMinimumSchema.parse({ uuid: node.uuid, name: node.name, side: node.side, wikidataId: node.wikidataId });
+}
+
 export function genreSelectionParams({ genre, selection, artistUuid }: GenreSelection) {
   return { genre, ...(artistUuid ? { artist: artistUuid } : {}), ...genreMusicQueryParams(selection) };
 }
@@ -18,7 +35,7 @@ export function genreSelectionParams({ genre, selection, artistUuid }: GenreSele
 export function genreSelectionTrackParams(
   selection: GenreSelection,
   mode: GenreSelectionMode,
-  page: { pageSize: number; from?: string; cursor?: string; withTotal?: boolean; ordering?: V1LibrarySongsSelectionRetrieveData["query"]["ordering"] },
+  page: { pageSize: number; from?: string; cursor?: string; withTotal?: boolean; ordering?: GenreSelectionOrdering },
 ) {
   return {
     ...genreSelectionParams(selection),

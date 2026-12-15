@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import GenrePlayActions from "./GenrePlayActions";
-import type { PlayableGenrePlaylist } from "./GenreInfoPanelBody";
-import type { GenrePlaylistPlayback } from "./playlist-tree/useGenrePlaylistPlayback";
+import GenrePlayActions, { type GenrePlayDetail } from "./GenrePlayActions";
+import type { GenreSelectionPlayback } from "./playlist-tree/useGenreSelectionPlayback";
 
 const { setIsPlayingMock, state } = vi.hoisted(() => ({
   setIsPlayingMock: vi.fn(),
@@ -14,22 +13,20 @@ vi.mock("../../../app-kit/src/player/PlayerContext", async (importOriginal) => (
   usePlayer: () => ({ isPlaying: state.isPlaying, setIsPlaying: setIsPlayingMock }),
 }));
 
-const global = {
-  uuid: "g1",
-  tracksCount: 10,
+const globalGenre = { uuid: "g1", name: "Global genre" };
+const globalDetail = {
   genreOnlyTracksCount: 1,
   genreAndSubgenresTracksCount: { all: 10, global: 6, regional: 4 },
-} as unknown as PlayableGenrePlaylist;
+} as unknown as GenrePlayDetail;
 
-const regional = {
-  uuid: "g2",
-  tracksCount: 5,
+const regionalGenre = { uuid: "g2", name: "Regional genre" };
+const regionalDetail = {
   genreOnlyTracksCount: 0,
   genreAndSubgenresTracksCount: { all: 5 },
-} as unknown as PlayableGenrePlaylist;
+} as unknown as GenrePlayDetail;
 
-function makePlayback(playing: GenrePlaylistPlayback["playing"] = null) {
-  return { playing, play: vi.fn(() => Promise.resolve()) } satisfies GenrePlaylistPlayback;
+function makePlayback(playing: GenreSelectionPlayback["playing"] = null) {
+  return { playing, play: vi.fn(() => Promise.resolve()) } satisfies GenreSelectionPlayback;
 }
 
 describe("GenrePlayActions", () => {
@@ -39,7 +36,7 @@ describe("GenrePlayActions", () => {
   });
 
   it("offers four scoped buttons with their counts for a global genre", () => {
-    render(<GenrePlayActions genrePlaylist={global} playback={makePlayback()} />);
+    render(<GenrePlayActions genre={globalGenre} detail={globalDetail} playback={makePlayback()} />);
 
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
       "Genre1",
@@ -50,7 +47,7 @@ describe("GenrePlayActions", () => {
   });
 
   it("offers Genre and All for a regional genre and disables an empty scope", () => {
-    render(<GenrePlayActions genrePlaylist={regional} playback={makePlayback()} />);
+    render(<GenrePlayActions genre={regionalGenre} detail={regionalDetail} playback={makePlayback()} />);
 
     expect(screen.getAllByRole("button")).toHaveLength(2);
     expect(screen.getByRole("button", { name: /Genre/ })).toBeDisabled();
@@ -59,17 +56,17 @@ describe("GenrePlayActions", () => {
 
   it("plays the chosen scope", () => {
     const playback = makePlayback();
-    render(<GenrePlayActions genrePlaylist={global} playback={playback} />);
+    render(<GenrePlayActions genre={globalGenre} detail={globalDetail} playback={playback} />);
 
     fireEvent.click(screen.getByRole("button", { name: /^Regional/ }));
 
-    expect(playback.play).toHaveBeenCalledWith(global, { coverage: "genreAndSubgenres", subgenres: "regional" });
+    expect(playback.play).toHaveBeenCalledWith(globalGenre, { coverage: "genreAndSubgenres", subgenres: "regional" });
   });
 
   it("turns the current scope into Pause and toggles playback", () => {
     state.isPlaying = true;
     const playback = makePlayback({ uuid: "g1", selectionKey: "genreAndSubgenres,global" });
-    render(<GenrePlayActions genrePlaylist={global} playback={playback} />);
+    render(<GenrePlayActions genre={globalGenre} detail={globalDetail} playback={playback} />);
 
     fireEvent.click(screen.getByRole("button", { name: /Pause/ }));
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GenreUuidSchema } from "../schemas/ids";
-import { getGenreSelectionCursor, genreSelectionTrackParams, type GenreSelection } from "./genre-selection";
+import { getGenreSelectionCursor, genreSelectionTrackParams, toCriteriaMinimum, type GenreSelection } from "./genre-selection";
+import type { GenreSelectionNode } from "../useGenreSelection";
 
 const genre = GenreUuidSchema.parse("33333333-3333-4333-8333-333333333333");
 const selection: GenreSelection = {
@@ -30,5 +31,30 @@ describe("genre selection transport parameters", () => {
     expect(getGenreSelectionCursor(null)).toBeNull();
     expect(() => getGenreSelectionCursor("?page=2")).toThrow("Invalid continuation");
     expect(() => getGenreSelectionCursor("?cursor=one&cursor=two")).toThrow("Invalid continuation");
+  });
+});
+
+describe("toCriteriaMinimum", () => {
+  const node = {
+    uuid: "33333333-3333-4333-8333-333333333333",
+    name: "Rock",
+    treeName: "global",
+    displayParentId: null,
+    rootId: null,
+    scene: null,
+    isUnacceptedRoot: false,
+    tmtId: null,
+    side: "core",
+    isUmbrella: false,
+    wikidataId: "Q11399",
+    viewsCount: 0,
+  } satisfies GenreSelectionNode;
+
+  it("keeps the uuid, name, side and wikidataId of the node", () => {
+    expect(toCriteriaMinimum(node)).toEqual({ uuid: node.uuid, name: "Rock", side: "core", wikidataId: "Q11399" });
+  });
+
+  it("fails on a node whose side is not a tree side", () => {
+    expect(() => toCriteriaMinimum({ ...node, side: "middle" })).toThrow();
   });
 });

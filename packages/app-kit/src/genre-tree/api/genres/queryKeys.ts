@@ -1,6 +1,6 @@
 import type { GenreUuid } from "../../schemas/ids";
 import type { GenreSearchParams } from "../../schemas/reference";
-import type { Scope } from "../../../transport/lib/scope";
+import type { GenreScope } from "../../lib/reference-scope";
 import type { GenreSelection } from "../../lib/genre-selection";
 
 export const genreQueryKeys = {
@@ -25,14 +25,16 @@ export const genreSearchQueryKeys = {
   regionLexicon: () => ["regionGenreLexicon"] as const,
 };
 
+// Nested under the public reference prefix: invalidating `genreQueryKeys.reference.all` also refreshes these reads.
+const genreSelectionRootKey = [...genreQueryKeys.reference.all, "selection"] as const;
+
 export const genreSelectionQueryKeys = {
-  all: ["genreSelection"] as const,
-  scope: (scope: Scope) => ["genreSelection", scope] as const,
-  tree: (scope: Scope, baseUrl: string) => ["genreSelection", scope, baseUrl, "tree"] as const,
-  counts: (scope: Scope, baseUrl: string, selection: GenreSelection | null) =>
-    ["genreSelection", scope, baseUrl, "counts", selection] as const,
-  groupedCounts: (scope: Scope, baseUrl: string, artistUuid: string | null) =>
-    ["genreSelection", scope, baseUrl, "groupedCounts", artistUuid] as const,
+  all: genreSelectionRootKey,
+  tree: (scope: GenreScope, baseUrl: string) => [...genreSelectionRootKey, scope, baseUrl, "tree"] as const,
+  counts: (scope: GenreScope, baseUrl: string, selection: GenreSelection | null) =>
+    [...genreSelectionRootKey, scope, baseUrl, "counts", selection] as const,
+  groupedCounts: (scope: GenreScope, baseUrl: string, artistUuid: string | null) =>
+    [...genreSelectionRootKey, scope, baseUrl, "groupedCounts", artistUuid] as const,
 };
 
 export const genreUpdateMutationKey = ["genres", "update"] as const;
