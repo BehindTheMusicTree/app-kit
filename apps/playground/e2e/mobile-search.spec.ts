@@ -5,7 +5,7 @@ import {
   ReferenceGenrePlaylistSchema,
 } from "@behindthemusictree/app-kit/genre-tree";
 
-const genre = { uuid: "00000000-0000-4000-8000-000000000001", name: "Jazz" };
+const genre = { uuid: "00000000-0000-4000-8000-000000000001", name: "Jazz", tmtId: null };
 const playlist = { uuid: "00000000-0000-4000-8000-000000000002", name: "Jazz" };
 const counts = { genreOnlyTracksCount: 1, genreAndSubgenresTracksCount: { all: 1 } };
 const tree = [{
@@ -19,7 +19,7 @@ const tree = [{
 }];
 ReferenceGenrePlaylistSchema.parse(tree);
 const detail = {
-  ...genre, wikidataId: null, summary: "Jazz summary.", parent: null, root: { ...genre, wikidataId: null },
+  ...genre, wikidataId: null, isOverview: false, summary: "Jazz summary.", parent: null, root: { ...genre, wikidataId: null },
   children: [], ascendants: [], ancestorEdges: [], catalogue: counts,
   criteriaPlaylist: { ...playlist, ...counts }, essentialSongs: [], side: null,
   tracksCount: 1, createdOn: "2026-01-01T00:00:00Z", updatedOn: null,
