@@ -29,6 +29,11 @@ export function getArtistGenreFocus(counts: readonly GrowResponseSelectionCount[
 
 const emptyTree: Pick<GrowResponseSelectionTree, "nodes" | "edges"> = { nodes: [], edges: [] };
 
+/**
+ * `isLoading` stays true while the tree is pending without data, including
+ * during session restoration and for signed-out `me` queries. Consumers must
+ * gate the `me` view on authentication.
+ */
 export function useVisibleGenres({ artistUuid = null, ...options }: UseVisibleGenresOptions) {
   const artist = toArtistUuid(artistUuid);
   const tree = useGenreSelectionTree(options);
@@ -40,10 +45,13 @@ export function useVisibleGenres({ artistUuid = null, ...options }: UseVisibleGe
   const focusUuids = useMemo(() => artist && results ? getArtistGenreFocus(results, edges) : undefined, [artist, results, edges]);
   return {
     nodes, edges, revision, countsByGenreId, focusUuids,
-    isLoading: tree.isLoading,
+    isLoading: tree.isPending,
     // Failed counts leave the tree unfiltered, so they must surface as an error too.
     isError: (tree.isError && !tree.data) || (artist !== null && counts.isError && !counts.data),
     isFetching: tree.isFetching || counts.isFetching,
-    refetch: tree.refetch,
+    refetch: (...args: Parameters<typeof tree.refetch>) => {
+      if (artist !== null) void counts.refetch();
+      return tree.refetch(...args);
+    },
   };
 }

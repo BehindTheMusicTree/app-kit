@@ -17,11 +17,11 @@ beforeEach(() => {
   vi.mocked(useGroupedGenreSelectionCounts).mockReset();
 });
 
-it("does not report loading while the tree query is disabled", () => {
+it("reports loading while the tree is pending", () => {
   vi.mocked(useGenreSelectionTree).mockReturnValue(query({ isPending: true }) as never);
   vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ isPending: true }) as never);
 
-  expect(renderHook(() => useVisibleGenres(options)).result.current.isLoading).toBe(false);
+  expect(renderHook(() => useVisibleGenres(options)).result.current.isLoading).toBe(true);
 });
 
 it("reports an error when artist counts fail, since the tree is then unfiltered", () => {
@@ -29,6 +29,26 @@ it("reports an error when artist counts fail, since the tree is then unfiltered"
   vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ isError: true }) as never);
 
   expect(renderHook(() => useVisibleGenres({ ...options, artistUuid })).result.current.isError).toBe(true);
+});
+
+it("does not report an error without an artist when counts fail", () => {
+  vi.mocked(useGenreSelectionTree).mockReturnValue(query({ data: { nodes: [], edges: [], revision: "r1" } }) as never);
+  vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ isError: true }) as never);
+
+  expect(renderHook(() => useVisibleGenres(options)).result.current.isError).toBe(false);
+});
+
+it.each([artistUuid, null])("refetches the tree and retries counts only for an artist (%s)", (artist) => {
+  const treeResult = Promise.resolve({});
+  const tree = query({ data: { nodes: [], edges: [], revision: "r1" } });
+  tree.refetch.mockReturnValue(treeResult);
+  const counts = query({ isError: true });
+  vi.mocked(useGenreSelectionTree).mockReturnValue(tree as never);
+  vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(counts as never);
+
+  const { result } = renderHook(() => useVisibleGenres({ ...options, artistUuid: artist }));
+  expect(result.current.refetch()).toBe(treeResult);
+  expect(counts.refetch).toHaveBeenCalledTimes(artist ? 1 : 0);
 });
 
 it("retains every ancestor of an artist's genres across multiple parents", () => {
