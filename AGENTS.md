@@ -1,7 +1,6 @@
 ## What this is
 
-Two lockstep-versioned packages consumed by `grow-the-music-tree-frontend` and
-`hear-the-music-tree-frontend`: `@behindthemusictree/app-kit` (headless transport, auth, popup
+Two lockstep-versioned packages consumed by `grow-the-music-tree-frontend`: `@behindthemusictree/app-kit` (headless transport, auth, popup
 state, player, genre-tree hooks) and `@behindthemusictree/app-kit-ui` (the styled components built
 on it). Nothing in either package should import from a consuming app; all app-specific behavior
 (data hooks, routes, popups) is passed in via props/callbacks.
@@ -71,7 +70,7 @@ to be" framing. History belongs in git log and `CHANGELOG.md`, not in reference 
 
 ## Forbidden
 
-- Importing anything from `grow-the-music-tree-frontend` or `hear-the-music-tree-frontend` —
+- Importing anything from `grow-the-music-tree-frontend` or any other consuming app —
   dependencies flow the other way
 - Pushing directly to `main`; use a pull request.
 - Creating release tags or publishing packages locally; CI owns tagging and publication.

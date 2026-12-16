@@ -45,9 +45,7 @@ describe("theHook", () => {
 });
 ```
 
-Key ideas, all borrowed from existing conventions in the sibling frontend repos
-(`hear-the-music-tree-frontend/src/lib/uploaded-track/hooks/useUpdateUploadedTrack.test.ts`
-was the closest match at the time):
+Key ideas, all borrowed from existing conventions in the sibling frontend repos:
 
 - Mock at the boundary (`useFetchWrapper`, `useSession`, `useQueryWithParse`,
   `useValidatedMutation`, `@tanstack/react-query`'s `useQueryClient`) rather

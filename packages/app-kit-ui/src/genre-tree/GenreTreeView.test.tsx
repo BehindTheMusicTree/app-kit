@@ -1111,7 +1111,7 @@ describe("GenreTreeView", () => {
       expect(screen.getByText("Extra for Jazz")).toBeInTheDocument();
     });
 
-    it("omits the essential tracks section when the scope's overview has none (e.g. hear)", () => {
+    it("omits the essential tracks section when the scope's overview has none", () => {
       mockOverview({ c1: { summary: "Loud guitars" } });
       renderView();
       selectGenre();

@@ -1,7 +1,7 @@
 # app-kit
 
 Two lockstep-versioned packages for BehindTheMusicTree React apps, consumed by
-`grow-the-music-tree-frontend` and `hear-the-music-tree-frontend`:
+`grow-the-music-tree-frontend`:
 
 - [`@behindthemusictree/app-kit`](packages/app-kit) — headless: transport, auth, popup state,
   player, and genre-tree data and state hooks. No styling.

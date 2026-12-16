@@ -1,6 +1,6 @@
 /**
  * Generic "subdomain + env -> base URL" builder. Takes everything as parameters so any
- * BehindTheMusicTree app (grow, hear, future apps) can build its own `getBackendBaseUrl()`-style
+ * BehindTheMusicTree app (grow, future apps) can build its own `getBackendBaseUrl()`-style
  * helper on top of it without this package knowing about any particular app's env var names or
  * subdomains.
  */

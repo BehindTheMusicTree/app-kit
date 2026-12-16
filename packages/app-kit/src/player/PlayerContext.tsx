@@ -4,8 +4,8 @@
  * Generalized from grow-the-music-tree-frontend's original `PlayerContext.tsx`, which was
  * hard-typed to `UploadedTrackDetailed` and imported grow's `useDownloadTrack`/
  * `useListUploadedTracks` data hooks directly. This version works with a generic `PlayerTrack`
- * shape and an injected async `loadTrack` loader, so both grow's and hear's uploaded-track
- * libraries (or any other track source) can drive it without this package depending on either
+ * shape and an injected async `loadTrack` loader, so any app's uploaded-track
+ * library (or any other track source) can drive it without this package depending on either
  * app's data-fetching hooks or domain types.
  *
  * Playback mechanics (play/pause, volume, duration, `currentTimeRef`) are unchanged from the
