@@ -639,7 +639,7 @@ Release Please generates release notes from conventional commit titles.
 
 ### Fixed
 
-- `CriteriaPlaylistSimpleSchema`/`CriteriaPlaylistDetailedSchema` accept a genre playlist without `viewsCount`, so the tree loads from an API that sends no view counts (hear-api, or grow-api before 14.5.0) instead of failing schema validation. `GenreTreeView` then hides the song-count/views toggle and sizes by songs; `genrePlaylistSize` throws if asked for views a playlist doesn't carry.
+- `CriteriaPlaylistSimpleSchema`/`CriteriaPlaylistDetailedSchema` accept a genre playlist without `viewsCount`, so the tree loads from an API that sends no view counts (grow-api before 14.5.0) instead of failing schema validation. `GenreTreeView` then hides the song-count/views toggle and sizes by songs; `genrePlaylistSize` throws if asked for views a playlist doesn't carry.
 
 ## [26.1.0] - 2026-10-29
 
@@ -948,7 +948,7 @@ Release Please generates release notes from conventional commit titles.
 
 ### Breaking
 
-- App-kit-ui components no longer hardcode "track(s)": `TrackListSidebar`, `GenreDetailExtras` (the "Essential …" heading), `GenrePlaylistTracks`, `TrackUploadPopup` and the genre tree components read the noun from `useTrackNoun()`, which throws outside a `TrackNounProvider`. Wrap the app in `<TrackNounProvider singular="song" plural="songs">` (grow) or `singular="track" plural="tracks"` (hear).
+- App-kit-ui components no longer hardcode "track(s)": `TrackListSidebar`, `GenreDetailExtras` (the "Essential …" heading), `GenrePlaylistTracks`, `TrackUploadPopup` and the genre tree components read the noun from `useTrackNoun()`, which throws outside a `TrackNounProvider`. Wrap the app in `<TrackNounProvider singular="song" plural="songs">` (grow).
 - Requires `@behindthemusictree/genre-tree-view` 3.0.0; the tree components pass it `itemCountLabel` (e.g. "Song count").
 
 ## [14.0.0] - 2026-10-26
@@ -1143,7 +1143,7 @@ Release Please generates release notes from conventional commit titles.
 ### Added
 
 - `playNewTrackListFromArtist` and the `ArtistRecordingsOrdering` / `PlayArtistOptions` types.
-- `ArtistMinimumSchema` gains `isSpecialPurpose` (optional boolean; grow-api >= 12.8.0 sends it, hear-api does not yet).
+- `ArtistMinimumSchema` gains `isSpecialPurpose` (optional boolean; grow-api >= 12.8.0 sends it).
 
 ### Changed
 
@@ -1201,7 +1201,7 @@ Release Please generates release notes from conventional commit titles.
 
 ### Changed
 
-- Genre detail panel (reference scope) lists the genre's whole recordings catalogue via `library/recordings/?genre=<uuid>`, playable or not; unplayable rows show their reason and have no play action, and the count is the catalogue total. Playing still goes through the playable-only genre playlist. The `me` scope (hear) keeps its playlist listing.
+- Genre detail panel (reference scope) lists the genre's whole recordings catalogue via `library/recordings/?genre=<uuid>`, playable or not; unplayable rows show their reason and have no play action, and the count is the catalogue total. Playing still goes through the playable-only genre playlist. The `me` scope keeps its playlist listing.
 - New query key `libraryQueryKeys.reference.recordings.byGenre`.
 
 ### Security
@@ -1424,7 +1424,7 @@ Release Please generates release notes from conventional commit titles.
 
 ### Changed
 
-- **genre-tree**: `useListFullGenrePlaylists` sends `treeName=canonical` instead of `allowsMultiplePrimaryParents=false`, matching the grow and hear APIs' renamed `genre-playlists/` filter (grow-api 10.0.0, hear-api 7.0.0). The old param no longer exists on either API.
+- **genre-tree**: `useListFullGenrePlaylists` sends `treeName=canonical` instead of `allowsMultiplePrimaryParents=false`, matching the grow API's renamed `genre-playlists/` filter (grow-api 10.0.0). The old param no longer exists on that API.
 
 ## [8.0.2] - 2026-09-30
 
@@ -1436,7 +1436,7 @@ Release Please generates release notes from conventional commit titles.
 
 ### Fixed
 
-- `AlbumMinimumSchema.album_artists` renamed to `albumArtists`: the grow and hear APIs send camelCase, so the field was always dropped.
+- `AlbumMinimumSchema.album_artists` renamed to `albumArtists`: the grow API sends camelCase, so the field was always dropped.
 - `CriteriaUpdateSchema.parent` and `updateGenreParent` accept `null`, so a genre can be made a root again (the grow API's PUT allows it).
 
 ## [8.0.0] - 2026-09-29
@@ -1712,7 +1712,7 @@ Release Please generates release notes from conventional commit titles.
 
 ### Fixed
 
-- **playground**: Point the playground at `grow-api-staging` instead of `hear-api-staging`.
+- **playground**: Point the playground at `grow-api-staging`.
 - **player**: Preload the YouTube IFrame API to reduce the delay before YouTube playback starts.
 - **genre-tree**: Prevent an unpositioned genre graph from briefly flashing when switching from the loading skeleton to the Wheel or Pop/Core view.
 - **genre-tree**: Default to `Pop/Core` only when a `Mainstream Pop` root is available.
@@ -1940,12 +1940,11 @@ GenreTreeAction[]` prop forwarded unchanged to the underlying tree/wheel — con
   to match: `UploadedTrackPlaylistRelWithoutPlaylistSchema.uploadedTrack` → `.track`,
   `CriteriaPlaylistDetailedSchema.uploadedTrackPlaylistRelations` → `.trackPlaylistRelations`,
   `.uploadedTracksCount`/`.uploadedTracksArchivedCount` → `.tracksCount`/`.tracksArchivedCount`, and
-  `CriteriaDetailedSchema.uploadedTracks` → `.tracks` (same count fields). hear-the-music-tree
-  doesn't consume the criteria/criteria-playlist schemas, so this only affects gtmt-front.
+  `CriteriaDetailedSchema.uploadedTracks` → `.tracks` (same count fields). This only affects gtmt-front.
 
 - **genre-tree**: `libraryEndpoints.reference` now exposes `.youtube` (list/detail/delete only,
   mirroring `YoutubeTrackViewSet`) instead of `.uploaded` — gtmt-api's `reference/library/uploaded`
-  route is gone. `libraryEndpoints.me.uploaded` (hear-the-music-tree's real uploaded-audio flow) is
+  route is gone. `libraryEndpoints.me.uploaded` (the real uploaded-audio flow) is
   unchanged.
 
 ## [1.2.0] - 2026-08-16
@@ -1953,7 +1952,7 @@ GenreTreeAction[]` prop forwarded unchanged to the underlying tree/wheel — con
 ### Added
 
 - **Popup**: Added `AuthErrorPopup`, `InternalErrorPopup`, `NetworkErrorPopup`, `AuthPopup`, and
-  `SpotifyAuthErrorPopup`, extracted from `grow`/`hear`'s local copies (which were near-identical
+  `SpotifyAuthErrorPopup`, extracted from the consuming apps' local copies (which were near-identical
   apart from `topOffset` and env-var reads). `InternalErrorPopup` and `SpotifyAuthErrorPopup` now
   take an explicit `contactEmail` prop instead of reading `process.env.NEXT_PUBLIC_CONTACT_EMAIL`
   directly, and `AuthPopup` takes `spotifyOnlyDescription`/`defaultDescription` props instead of
@@ -1969,7 +1968,7 @@ GenreTreeAction[]` prop forwarded unchanged to the underlying tree/wheel — con
   other content, its `h-screen` block extended past the actual visible viewport, pushing
   `GenreTreeWheel`'s bottom-anchored zoom in/out controls below the fold — present in the DOM but
   invisible without scrolling. `h-full` makes it fill its parent instead; consumers must give that
-  parent an explicit bounded height (as `apps/playground` and both `grow`/`hear`'s `Page` component
+  parent an explicit bounded height (as `apps/playground` and `grow`'s `Page` component
   already do via `flex flex-col` + `min-h-0` chains).
 - `apps/playground` was pinned to `@behindthemusictree/genre-tree-view@0.4.0` directly, independent
   of `packages/app-kit`'s own `0.5.0` dependency, so the playground rendered `0.5.0`'s
@@ -2067,9 +2066,9 @@ GenreTreeAction[]` prop forwarded unchanged to the underlying tree/wheel — con
 
 ### Fixed
 
-- `apps/playground` now always calls `hear-api-staging.themusictree.org`, regardless of
+- `apps/playground` now always calls the staging API, regardless of
   `VITE_VERCEL_ENV`. Playground has no stable Vercel domain, so a "Production" deploy was
-  targeting prod `hear-api`, whose CORS allowlist only carries the real prod frontends — the
+  targeting the prod API, whose CORS allowlist only carries the real prod frontends — the
   playground's wildcard Vercel-preview origin was never whitelisted there (only on staging),
   so every request was blocked by CORS.
 
