@@ -62,9 +62,10 @@ export const useBackendRequest = (getBackendBaseUrl: () => string) => {
       throw new Error(`Endpoint path must be relative (no leading slash). Got: "${endpointPath}".`);
     }
     const url = fromBackend ? (endpointPath ? `${baseUrl}/${endpointPath}` : baseUrl) : backendEndpointOrUrl;
-    // Any HTTP response proves the server is reachable, so it dismisses a pending network error.
+    // A backend response proves the backend is reachable, so it dismisses a pending network error.
+    // A third-party response says nothing about the backend.
     const handleResponse: ResponseHook = (response) => {
-      clearConnectivityError({ onlyIf: NetworkError });
+      if (fromBackend) clearConnectivityError({ onlyIf: NetworkError });
       return onResponse?.(response);
     };
     return rawFetch<T>(

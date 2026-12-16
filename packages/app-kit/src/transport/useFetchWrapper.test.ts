@@ -175,6 +175,17 @@ describe("useFetchWrapper", () => {
     expect(clearConnectivityErrorMock).toHaveBeenNthCalledWith(2, { onlyIf: NetworkError });
   });
 
+  it("does not clear a pending network error for a third-party response", () => {
+    const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
+
+    result.current.fetch("https://cdn.example.org/file.json", false, false);
+
+    const onResponse = rawFetchMock.mock.calls[0][9] as (response: Response) => void;
+    onResponse(new Response(null, { status: 200 }));
+
+    expect(clearConnectivityErrorMock).not.toHaveBeenCalled();
+  });
+
   it("handleMissingRequiredSession does nothing when the session is not restored", () => {
     useSessionState = { clearSession: clearSessionMock, session: null, sessionRestored: false };
     const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
