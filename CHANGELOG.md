@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [48.3.0](https://github.com/BehindTheMusicTree/app-kit/compare/v48.2.1...v48.3.0) (2026-12-16)
+
+
+### Features
+
+* **genre-tree:** add opt-in world subtree toggle ([#680](https://github.com/BehindTheMusicTree/app-kit/issues/680)) ([d3c7e9d](https://github.com/BehindTheMusicTree/app-kit/commit/d3c7e9d56fe52ad7f6aae83e5f8bf3e3ee1b9280))
+
 ## [48.2.1](https://github.com/BehindTheMusicTree/app-kit/compare/v48.2.0...v48.2.1) (2026-12-16)
 
 
