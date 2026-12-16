@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [48.3.1](https://github.com/BehindTheMusicTree/app-kit/compare/v48.3.0...v48.3.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **genre-tree:** surface unavailable global selection counts as an error ([#686](https://github.com/BehindTheMusicTree/app-kit/issues/686)) ([4eed774](https://github.com/BehindTheMusicTree/app-kit/commit/4eed77491283ea035bfd7d4f0a046272c7be6af5))
+
 ## [48.3.0](https://github.com/BehindTheMusicTree/app-kit/compare/v48.2.1...v48.3.0) (2026-12-16)
 
 
