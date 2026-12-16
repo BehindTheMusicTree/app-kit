@@ -100,7 +100,8 @@ silent and user interaction supersedes a pending request.
 to its maximum radius. `useGenreTreeViewState` keeps `nodes` (search, details, counts) on the full accepted tree and
 draws `displayNodes`. The subtree starts collapsed and opens when a descendant of World is selected, or when World or one
 of its descendants is zoomed into; selecting World alone does not open it. It stays open until a manual collapse. `onToggle` reports whether the collapse hides the selection or
-leaves the zoom on World or below, so the host can reset them.
+leaves the zoom on World or below, so the host must reset them: while a stale target remains, a new descendant
+does not reopen the subtree.
 
 `createNameIndex` prepares folded names and trigrams once per immutable collection.
 `rankNameIndex` preserves `rankByName` ordering and supports a bounded result count.

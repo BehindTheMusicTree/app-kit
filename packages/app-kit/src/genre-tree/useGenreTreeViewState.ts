@@ -31,7 +31,8 @@ export interface UseGenreTreeViewStateOptions<O extends CriteriaOverview = Crite
   focusGenreUuid?: string | null;
   /**
    * Called on each manual toggle. `selection` is true when collapsing hides the selected node; `focus` is true
-   * when collapsing leaves the zoom on World or below it, so the host should reset the zoom.
+   * when collapsing leaves the zoom on World or below it. The host must reset both: while a World descendant stays
+   * selected or zoomed, the subtree does not reopen for a new target.
    */
   onWorldSubtreeToggle?: (expanded: boolean, affected: { selection: boolean; focus: boolean }) => void;
 }
