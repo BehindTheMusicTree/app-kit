@@ -1,15 +1,17 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
-import { AuthRequired, BackendError, ConnectivityError } from "./app-errors/app-error";
+import { AuthRequired, BackendError, ConnectivityError, NetworkError } from "./app-errors/app-error";
 import { ErrorCode } from "./app-errors/app-error-codes";
 
 const {
   setConnectivityErrorMock,
+  clearConnectivityErrorMock,
   clearSessionMock,
   rawFetchMock,
   createAppErrorFromErrorCodeMock,
 } = vi.hoisted(() => ({
   setConnectivityErrorMock: vi.fn(),
+  clearConnectivityErrorMock: vi.fn(),
   clearSessionMock: vi.fn(),
   rawFetchMock: vi.fn(),
   createAppErrorFromErrorCodeMock: vi.fn(),
@@ -25,7 +27,10 @@ const playbackState = vi.hoisted(() => ({
 vi.mock("./PlaybackContext", () => ({ usePlaybackContext: () => playbackState }));
 
 vi.mock("./connectivity-error-context", () => ({
-  useConnectivityError: () => ({ setConnectivityError: setConnectivityErrorMock }),
+  useConnectivityError: () => ({
+    setConnectivityError: setConnectivityErrorMock,
+    clearConnectivityError: clearConnectivityErrorMock,
+  }),
 }));
 
 vi.mock("../auth/SessionContext", () => ({
@@ -153,6 +158,32 @@ describe("useFetchWrapper", () => {
     result.current.fetch("me/profile/", true);
 
     expect(rawFetchMock.mock.calls[0][6]).toBeInstanceOf(Function);
+  });
+
+  it("clears a pending network error when a response arrives, with or without skipGlobalError", () => {
+    const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
+
+    result.current.fetch("me/profile/", true, true, {}, undefined, false, false);
+    result.current.fetch("me/profile/", true, true, {}, undefined, false, true);
+
+    const onResponseFirst = rawFetchMock.mock.calls[0][9] as (response: Response) => void;
+    const onResponseSecond = rawFetchMock.mock.calls[1][9] as (response: Response) => void;
+    onResponseFirst(new Response(null, { status: 500 }));
+    onResponseSecond(new Response(null, { status: 200 }));
+
+    expect(clearConnectivityErrorMock).toHaveBeenNthCalledWith(1, { onlyIf: NetworkError });
+    expect(clearConnectivityErrorMock).toHaveBeenNthCalledWith(2, { onlyIf: NetworkError });
+  });
+
+  it("does not clear a pending network error for a third-party response", () => {
+    const { result } = renderHook(() => useFetchWrapper(() => "https://api.example.com"));
+
+    result.current.fetch("https://cdn.example.org/file.json", false, false);
+
+    const onResponse = rawFetchMock.mock.calls[0][9] as (response: Response) => void;
+    onResponse(new Response(null, { status: 200 }));
+
+    expect(clearConnectivityErrorMock).not.toHaveBeenCalled();
   });
 
   it("handleMissingRequiredSession does nothing when the session is not restored", () => {

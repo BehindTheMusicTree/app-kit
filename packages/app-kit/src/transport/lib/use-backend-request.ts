@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { useConnectivityError } from "../connectivity-error-context";
 import { useSession } from "../../auth/SessionContext";
-import { BackendError, AuthRequired, ConnectivityError, isNotFoundError } from "../app-errors/app-error";
+import { BackendError, AuthRequired, ConnectivityError, NetworkError, isNotFoundError } from "../app-errors/app-error";
 import { fetchWrapper as rawFetch } from "../fetch-wrapper";
 import { createAppErrorFromErrorCode } from "../app-errors/app-error-factory";
 import { AUTH_DETAIL_ERROR_CODES, ErrorCode } from "../app-errors/app-error-codes";
@@ -15,7 +15,7 @@ export type ResponseHook = (response: Response) => void | Promise<void>;
  * building, with an optional per-request `onResponse` hook. Knows nothing about playback.
  */
 export const useBackendRequest = (getBackendBaseUrl: () => string) => {
-  const { setConnectivityError } = useConnectivityError();
+  const { setConnectivityError, clearConnectivityError } = useConnectivityError();
   const { clearSession, session, sessionRestored } = useSession();
 
   const handleError = useCallback((error: Error, isRead: boolean) => {
@@ -62,6 +62,12 @@ export const useBackendRequest = (getBackendBaseUrl: () => string) => {
       throw new Error(`Endpoint path must be relative (no leading slash). Got: "${endpointPath}".`);
     }
     const url = fromBackend ? (endpointPath ? `${baseUrl}/${endpointPath}` : baseUrl) : backendEndpointOrUrl;
+    // A backend response proves the backend is reachable, so it dismisses a pending network error.
+    // A third-party response says nothing about the backend.
+    const handleResponse: ResponseHook = (response) => {
+      if (fromBackend) clearConnectivityError({ onlyIf: NetworkError });
+      return onResponse?.(response);
+    };
     return rawFetch<T>(
       url,
       requiresAuth,
@@ -72,9 +78,9 @@ export const useBackendRequest = (getBackendBaseUrl: () => string) => {
       skipGlobalError ? undefined : (error: Error) => handleError(error, isRead),
       expectBinary,
       baseUrl,
-      onResponse,
+      handleResponse,
     );
-  }, [session?.accessToken, handleError, getBackendBaseUrl, sessionRestored, setConnectivityError]);
+  }, [session?.accessToken, handleError, getBackendBaseUrl, sessionRestored, setConnectivityError, clearConnectivityError]);
 
   return { request };
 };

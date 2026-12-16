@@ -1,7 +1,7 @@
 "use client";
 
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { ErrorCode } from "@behindthemusictree/app-kit/transport";
 import InternalErrorPopup from "./InternalErrorPopup";
 
@@ -23,9 +23,20 @@ describe("InternalErrorPopup", () => {
     expect(link.getAttribute("href")).toBe("mailto:support@example.com");
   });
 
-  it("is not dismissable", () => {
+  it("is not dismissable without onClose", () => {
     render(<InternalErrorPopup errorCode={ErrorCode.CLIENT_INTERNAL_ERROR} />);
 
     expect(screen.queryByLabelText("Close popup")).not.toBeInTheDocument();
+  });
+
+  it("closes through the close button, the OK button and Escape when onClose is given", () => {
+    const onClose = vi.fn();
+    render(<InternalErrorPopup errorCode={ErrorCode.CLIENT_INTERNAL_ERROR} onClose={onClose} />);
+
+    fireEvent.click(screen.getByLabelText("Close popup"));
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(onClose).toHaveBeenCalledTimes(3);
   });
 });

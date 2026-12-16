@@ -12,7 +12,7 @@ const playbackState = vi.hoisted(() => ({
 }));
 vi.mock("./PlaybackContext", () => ({ usePlaybackContext: () => playbackState }));
 vi.mock("./connectivity-error-context", () => ({
-  useConnectivityError: () => ({ setConnectivityError: vi.fn() }),
+  useConnectivityError: () => ({ setConnectivityError: vi.fn(), clearConnectivityError: vi.fn() }),
 }));
 vi.mock("../auth/SessionContext", () => ({
   useSession: () => ({ clearSession: vi.fn(), session: { accessToken: "token" }, sessionRestored: true }),

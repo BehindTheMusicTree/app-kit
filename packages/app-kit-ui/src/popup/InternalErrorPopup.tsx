@@ -2,6 +2,7 @@
 
 import { AlertTriangle, AlertCircle } from "lucide-react";
 import { BasePopup, BasePopupProps } from "./BasePopup";
+import { errorPopupDismissProps } from "./errorPopupDismissProps";
 import { ErrorCode } from "@behindthemusictree/app-kit/transport";
 
 type InternalErrorPopupProps = Omit<BasePopupProps, "title" | "children" | "icon" | "isDismissable"> & {
@@ -17,9 +18,9 @@ type InternalErrorPopupProps = Omit<BasePopupProps, "title" | "children" | "icon
 export default function InternalErrorPopup({ errorCode, contactEmail, ...rest }: InternalErrorPopupProps) {
   return (
     <BasePopup
+      {...errorPopupDismissProps(rest.onClose)}
       {...rest}
       title="Internal Error"
-      isDismissable={false}
       icon={AlertTriangle}
       children={
         <div className="flex flex-col items-center space-y-6 py-4">

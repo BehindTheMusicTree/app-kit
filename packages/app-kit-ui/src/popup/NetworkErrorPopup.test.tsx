@@ -1,7 +1,7 @@
 "use client";
 
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { ErrorCode } from "@behindthemusictree/app-kit/transport";
 import NetworkErrorPopup from "./NetworkErrorPopup";
 
@@ -23,9 +23,20 @@ describe("NetworkErrorPopup", () => {
     expect(screen.queryByText(/not connected to the internet/i)).not.toBeInTheDocument();
   });
 
-  it("is not dismissable", () => {
+  it("is not dismissable without onClose", () => {
     render(<NetworkErrorPopup errorCode={ErrorCode.NETWORK_OFFLINE} />);
 
     expect(screen.queryByLabelText("Close popup")).not.toBeInTheDocument();
+  });
+
+  it("closes through the close button, the OK button and Escape when onClose is given", () => {
+    const onClose = vi.fn();
+    render(<NetworkErrorPopup errorCode={ErrorCode.NETWORK_OFFLINE} onClose={onClose} />);
+
+    fireEvent.click(screen.getByLabelText("Close popup"));
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(onClose).toHaveBeenCalledTimes(3);
   });
 });
