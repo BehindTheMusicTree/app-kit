@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [48.2.1](https://github.com/BehindTheMusicTree/app-kit/compare/v48.2.0...v48.2.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **popup:** let users dismiss internal and network error popups ([#676](https://github.com/BehindTheMusicTree/app-kit/issues/676)) ([1990178](https://github.com/BehindTheMusicTree/app-kit/commit/199017861f1b1954db06d6d9d195f1ec0906bd37))
+
 ## [48.2.0](https://github.com/BehindTheMusicTree/app-kit/compare/v48.1.0...v48.2.0) (2026-12-15)
 
 
