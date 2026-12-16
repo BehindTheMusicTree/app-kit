@@ -13,7 +13,7 @@ export const CriteriaPlaylistDetailedSchema = z.object({
   genreOnlyTracksCount: GenreCountsSchema.shape.genreOnlyTracksCount.optional(),
   genreAndSubgenresTracksCount: GenreCountsSchema.shape.genreAndSubgenresTracksCount.optional(),
   catalogue: GenreCatalogueCountsSchema.optional(),
-  // Summed YouTube views of the same songs as `tracksCount`. Optional: hear-api has no view counts.
+  // Summed YouTube views of the same songs as `tracksCount`. Optional: some APIs have no view counts.
   viewsCount: z.number().optional(),
   durationInSec: z.number().min(0).nullable().optional(),
   durationStrInHourMinSec: z.string().nullable().optional(),

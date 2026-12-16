@@ -2,8 +2,7 @@
 
 ## What this is
 
-Two lockstep-versioned packages consumed by `grow-the-music-tree-frontend` and
-`hear-the-music-tree-frontend`, so both apps run one implementation:
+Two lockstep-versioned packages consumed by `grow-the-music-tree-frontend`:
 
 - `@behindthemusictree/app-kit` (`packages/app-kit`) — headless logic: no styling, no Tailwind.
 - `@behindthemusictree/app-kit-ui` (`packages/app-kit-ui`) — styled components built only on
@@ -23,8 +22,8 @@ app-kit/
 
 ## Dependency direction
 
-`packages/app-kit/src` must never import from `grow-the-music-tree-frontend` or
-`hear-the-music-tree-frontend` — dependencies flow the other way. App-specific behavior (data
+`packages/app-kit/src` must never import from `grow-the-music-tree-frontend` or any other consuming app — dependencies
+flow the other way. App-specific behavior (data
 hooks, routes, popups) is injected into app-kit via props/callbacks instead:
 
 - `PlayerProvider` takes a `loadTrack` loader rather than a hardcoded data hook.

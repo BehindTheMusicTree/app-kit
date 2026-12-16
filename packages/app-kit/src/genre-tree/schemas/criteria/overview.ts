@@ -11,7 +11,7 @@ export const CriteriaOverviewSchema = z.object({
   summary: z.string().nullable(),
   description: z.string().nullable(),
   summarySourceUrl: HttpUrlSchema.nullable(),
-  // Optional: hosts whose API does not send it (e.g. hear) stay valid.
+  // Optional: hosts whose API does not send it stay valid.
   image: CommonsImageSchema.nullable().optional(),
   essentialSongs: z.array(TrackMinimumSchema).optional(),
 });

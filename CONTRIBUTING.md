@@ -2,8 +2,8 @@
 
 Thank you for your interest in contributing to `@behindthemusictree/app-kit`!
 
-This package is consumed by `grow-the-music-tree-frontend` and `hear-the-music-tree-frontend`.
-Changes here affect both apps, so please keep that blast radius in mind.
+This package is consumed by `grow-the-music-tree-frontend`.
+Changes here affect that app, so please keep the blast radius in mind.
 
 ## Table of Contents
 
