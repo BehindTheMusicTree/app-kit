@@ -44,6 +44,8 @@ export type GenrePlaylistTreeWheelRadialPopCoreProps<T extends TrackBase> = {
   scope: GenreScope;
   className?: string;
   nodes: GenreSelectionNode[];
+  /** The collapsed root drawn at maximum radius; see `GenreTreeNode.forceMaxRootRadius`. */
+  maxRadiusRootId?: string | null;
   /** Grouped counts by genre uuid; a missing entry means the counts have not loaded yet. */
   countsByGenreId: ReadonlyMap<string | null, GenreSelectionCount>;
   handleGenreCreationAction: (parent: CriteriaMinimum | null) => void;
@@ -86,6 +88,7 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
     scope,
     className,
     nodes,
+    maxRadiusRootId,
     countsByGenreId,
     handleGenreCreationAction,
     handleGenreRenameAction,
@@ -115,8 +118,8 @@ export default function GenrePlaylistTreeWheelRadialPopCore<T extends TrackBase>
   const playingNodeId = playing?.uuid ?? null;
 
   const treeNodes = useMemo(
-    () => toTreeNodes(nodes, countsByGenreId, sizeMetric, props.focusUuids),
-    [nodes, countsByGenreId, sizeMetric, props.focusUuids],
+    () => toTreeNodes(nodes, countsByGenreId, sizeMetric, props.focusUuids, maxRadiusRootId),
+    [nodes, countsByGenreId, sizeMetric, props.focusUuids, maxRadiusRootId],
   );
 
   const handlePlayPause = useCallback(

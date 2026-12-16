@@ -10,8 +10,8 @@ catalogs:
       specifier: ^12.16.0
       version: 12.16.0
     '@behindthemusictree/genre-tree-view':
-      specifier: 12.0.0
-      version: 12.0.0
+      specifier: 12.1.0
+      version: 12.1.0
     '@behindthemusictree/ui':
       specifier: ^0.29.0
       version: 0.29.0
@@ -45,7 +45,7 @@ importers:
         version: 12.16.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@behindthemusictree/genre-tree-view':
         specifier: 'catalog:'
-        version: 12.0.0(@behindthemusictree/ui@0.29.0(@behindthemusictree/brand@12.16.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 12.1.0(@behindthemusictree/ui@0.29.0(@behindthemusictree/brand@12.16.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@behindthemusictree/ui':
         specifier: 'catalog:'
         version: 0.29.0(@behindthemusictree/brand@12.16.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -161,7 +161,7 @@ importers:
     dependencies:
       '@behindthemusictree/genre-tree-view':
         specifier: 'catalog:'
-        version: 12.0.0(@behindthemusictree/ui@0.29.0(@behindthemusictree/brand@12.16.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 12.1.0(@behindthemusictree/ui@0.29.0(@behindthemusictree/brand@12.16.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -353,8 +353,8 @@ packages:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
 
-  '@behindthemusictree/genre-tree-view@12.0.0':
-    resolution: {integrity: sha512-ckf96R0ltjGop/4Ns3Ry0Ol8OZQl8sHOUO8iT3nMxiz4qzbXHzIIkRFfsyAfzeEWWM7W2uRnUwxV4QsjvTwiIA==}
+  '@behindthemusictree/genre-tree-view@12.1.0':
+    resolution: {integrity: sha512-15gCE3segKsTxT00o4mJtNLWBdPExHllNkPEOoDrUCmxk4RFXHCUf7FgnLLc+Fm6bJaPy+9TvNXMWoQrbmLz1w==}
     peerDependencies:
       '@behindthemusictree/ui': ^0.28.0
       react: '>=18.0.0'
@@ -2341,7 +2341,7 @@ snapshots:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
 
-  '@behindthemusictree/genre-tree-view@12.0.0(@behindthemusictree/ui@0.29.0(@behindthemusictree/brand@12.16.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@behindthemusictree/genre-tree-view@12.1.0(@behindthemusictree/ui@0.29.0(@behindthemusictree/brand@12.16.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@behindthemusictree/ui': 0.29.0(@behindthemusictree/brand@12.16.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       d3: 7.9.0

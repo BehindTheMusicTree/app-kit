@@ -96,6 +96,12 @@ catalog and consumed by `app-kit-ui` as `catalog:` — bump it there (not per-pa
 `GenreTreeView` forwards runtime viewport restoration to the Pop/Core renderer. Hosts provide a fresh
 revision for each navigation and update focus, selection, and restoration together. Restoration is
 silent and user interaction supersedes a pending request.
+`GenreTreeView.worldSubtree` is an opt-in control that collapses the root with the given Wikidata id (World, Q205049)
+to its maximum radius. `useGenreTreeViewState` keeps `nodes` (search, details, counts) on the full accepted tree and
+draws `displayNodes`. The subtree starts collapsed and opens when a descendant of World is selected, or when World or one
+of its descendants is zoomed into; selecting World alone does not open it. It stays open until a manual collapse. `onToggle` reports whether the collapse hides the selection or
+leaves the zoom on World or below, so the host must reset them: while a stale target remains, a new descendant
+does not reopen the subtree.
 
 `createNameIndex` prepares folded names and trigrams once per immutable collection.
 `rankNameIndex` preserves `rankByName` ordering and supports a bounded result count.
