@@ -31,14 +31,21 @@ it("reports an error when artist counts fail, since the tree is then unfiltered"
   expect(renderHook(() => useVisibleGenres({ ...options, artistUuid })).result.current.isError).toBe(true);
 });
 
-it("does not report an error without an artist when counts fail", () => {
+it("reports an error without an artist when counts fail before any data loads, since the tree would size as zero", () => {
   vi.mocked(useGenreSelectionTree).mockReturnValue(query({ data: { nodes: [], edges: [], revision: "r1" } }) as never);
   vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ isError: true }) as never);
+
+  expect(renderHook(() => useVisibleGenres(options)).result.current.isError).toBe(true);
+});
+
+it("keeps the tree when a later counts refresh fails after counts loaded", () => {
+  vi.mocked(useGenreSelectionTree).mockReturnValue(query({ data: { nodes: [], edges: [], revision: "r1" } }) as never);
+  vi.mocked(useGroupedGenreSelectionCounts).mockReturnValue(query({ isError: true, data: { results: [] } }) as never);
 
   expect(renderHook(() => useVisibleGenres(options)).result.current.isError).toBe(false);
 });
 
-it.each([artistUuid, null])("refetches the tree and retries counts only for an artist (%s)", (artist) => {
+it.each([artistUuid, null])("refetches the tree and retries counts (%s)", (artist) => {
   const treeResult = Promise.resolve({});
   const tree = query({ data: { nodes: [], edges: [], revision: "r1" } });
   tree.refetch.mockReturnValue(treeResult);
@@ -48,7 +55,7 @@ it.each([artistUuid, null])("refetches the tree and retries counts only for an a
 
   const { result } = renderHook(() => useVisibleGenres({ ...options, artistUuid: artist }));
   expect(result.current.refetch()).toBe(treeResult);
-  expect(counts.refetch).toHaveBeenCalledTimes(artist ? 1 : 0);
+  expect(counts.refetch).toHaveBeenCalledTimes(1);
 });
 
 it("retains every ancestor of an artist's genres across multiple parents", () => {
