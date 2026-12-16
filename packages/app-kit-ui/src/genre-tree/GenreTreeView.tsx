@@ -50,6 +50,7 @@ import { useGenreDetailContent } from "./GenreDetailPanel";
 import ChangeParentPopup, { type ParentChange } from "./ChangeParentPopup";
 import { useEntityPanel } from "./useEntityPanel";
 import { SizeMetricToggle } from "./SizeMetricToggle";
+import { RegionGlobeIcon } from "./RegionGlobeIcon";
 import type { GenreTreeSizeMetric } from "./playlist-tree/size-metric";
 import { useGenreSelectionPlayback } from "./playlist-tree/useGenreSelectionPlayback";
 import type { GetGenreTreeShareUrl, GenreTreeShareTarget } from "./share";
@@ -122,6 +123,14 @@ export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = 
   renderGenreDetailExtras?: (overview: O) => ReactNode;
   /** Host control displayed before the size metric in the floating controls. */
   floatingControlsLeading?: ReactNode;
+  /**
+   * Adds a control that collapses the root with this Wikidata identifier (e.g. World, Q205049) to its
+   * maximum radius without its descendants. The host gets each manual toggle; the tree stays uncontrolled.
+   */
+  worldSubtree?: {
+    rootWikidataId: string;
+    onToggle?: (expanded: boolean, affected: { selection: boolean }) => void;
+  };
   /** Optional mobile action inside the search pill; e.g. the host's account menu. */
   searchTrailingAction?: ReactNode;
   /** Defaults to md. */
@@ -203,6 +212,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   criteriaOverviewSchema,
   renderGenreDetailExtras,
   floatingControlsLeading,
+  worldSubtree,
   searchTrailingAction,
   searchFullWidthBreakpoint = "md",
   sizeMetric: controlledSizeMetric,
@@ -271,6 +281,11 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     refetch,
     isFetching: isTreeFetching,
     nodes,
+    displayNodes,
+    maxRadiusRootId,
+    hasWorldSubtree,
+    worldSubtreeExpanded,
+    toggleWorldSubtree,
     countsByGenreId,
     focusUuids,
     selectedGenreUuid,
@@ -289,6 +304,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     onSelectedGenreUuidChange,
     criteriaOverviewSchema,
     artistUuid,
+    worldSubtreeRootWikidataId: worldSubtree?.rootWikidataId,
+    onWorldSubtreeToggle: worldSubtree?.onToggle,
   });
 
   const isGenreUpdating = useIsMutating({ mutationKey: genreUpdateMutationKey }) > 0;
@@ -735,7 +752,8 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
               <GenreTreeWheelHandoff skeleton={<GenreTreeWheelSkeleton />} onRevealedChange={setIsWheelRevealed}>
                 <GenrePlaylistTreeWheelRadialPopCore
                   scope={scope}
-                  nodes={nodes}
+                  nodes={displayNodes}
+                  maxRadiusRootId={maxRadiusRootId}
                   countsByGenreId={countsByGenreId}
                   focusUuids={focusUuids}
                   handleGenreCreationAction={handleGenreCreationAction}
@@ -751,9 +769,20 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
                   sizeMetric={isArtistFiltered || !canSizeByViews ? "songs" : deferredSizeMetric}
                   busy={busy}
                   floatingControlsLeading={
-                    floatingControlsLeading || canSizeByViews ? (
+                    floatingControlsLeading || canSizeByViews || hasWorldSubtree ? (
                       <div className="flex items-center gap-2">
                         {floatingControlsLeading}
+                        {hasWorldSubtree && (
+                          <IconButton
+                            aria-label="World subtree"
+                            aria-pressed={worldSubtreeExpanded}
+                            title={worldSubtreeExpanded ? "Hide subtree" : "Show subtree"}
+                            onClick={toggleWorldSubtree}
+                            className={worldSubtreeExpanded ? "text-primary" : undefined}
+                          >
+                            <RegionGlobeIcon className="h-5 w-5" />
+                          </IconButton>
+                        )}
                         {canSizeByViews && <SizeMetricToggle value={sizeMetric} onChange={changeSizeMetric} />}
                       </div>
                     ) : undefined

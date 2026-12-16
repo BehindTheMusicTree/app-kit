@@ -186,6 +186,7 @@ type GenreFixture = {
   uuid: GenreUuid;
   name: string;
   parent: GenreUuid | null;
+  wikidataId?: string | null;
   side?: string;
   tracksCount: number;
   catalogue: { genreOnlyTracksCount: number; genreAndSubgenresTracksCount: { global: number; regional: number; all: number } };
@@ -229,7 +230,7 @@ function toVisibleGenres({ data, isPending = false, isError = false, isFetching 
   const nodes = genres.map((genre) => ({
     uuid: genre.uuid, name: genre.name, treeName: "global", displayParentId: genre.parent, rootId: rootOf(genre),
     scene: null, isUnacceptedRoot: genre.isUnacceptedRoot, tmtId: null, side: genre.side ?? null, isUmbrella: false,
-    wikidataId: null, viewsCount: genre.viewsCount,
+    wikidataId: genre.wikidataId ?? null, viewsCount: genre.viewsCount,
   }));
   const edges = genres.flatMap((genre) => (genre.parent === null ? [] : [{ parentId: genre.parent, childId: genre.uuid }]));
   const countsByGenreId = new Map(genres.map((genre) => [genre.uuid, { genreId: genre.uuid, catalogueCount: genre.tracksCount, playableCount: genre.tracksCount }]));
@@ -401,6 +402,26 @@ describe("GenreTreeView", () => {
       const control = screen.getByRole("button", { name: "Switch view" });
       const songs = screen.getByRole("button", { name: "Size by songs" });
       expect(control.compareDocumentPosition(songs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("collapses the World root to its own node and restores its subtree on toggle", () => {
+      const world = makeGenreUuid("world");
+      const andes = makeGenreUuid("andes");
+      useVisibleGenresMock.mockReturnValue({
+        data: [popRoot, makeGenre({ uuid: world, name: "World", parent: null, wikidataId: "Q205049" }), makeGenre({ uuid: andes, name: "Andes", parent: world })],
+        isPending: false,
+      });
+      const onToggle = vi.fn();
+      renderView({ worldSubtree: { rootWikidataId: "Q205049", onToggle } });
+      const latest = () => treeWheelRadialPopCorePropsMock.mock.calls.at(-1)?.[0];
+      expect(latest().nodes.map((node: { uuid: string }) => node.uuid)).not.toContain(andes);
+      expect(latest().maxRadiusRootId).toBe(world);
+
+      render(<>{latest().floatingControlsLeading}</>);
+      fireEvent.click(screen.getByRole("button", { name: "World subtree" }));
+      expect(onToggle).toHaveBeenLastCalledWith(true, { selection: false });
+      expect(latest().nodes.map((node: { uuid: string }) => node.uuid)).toContain(andes);
+      expect(latest().maxRadiusRootId).toBeNull();
     });
 
     it("keeps the host control next to the size toggle", () => {

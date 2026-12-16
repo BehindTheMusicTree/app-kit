@@ -155,3 +155,76 @@ describe("useGenreTreeViewState", () => {
     expect(prefetchMock).toHaveBeenCalledWith(ROCK);
   });
 });
+
+describe("useGenreTreeViewState world subtree", () => {
+  const WORLD_QID = "Q205049";
+  const WORLD = "00000000-0000-4000-8000-0000000000b0";
+  const ANDES = "00000000-0000-4000-8000-0000000000b1";
+  const CHILD = "00000000-0000-4000-8000-0000000000b2";
+  const world = node(WORLD, "World", { wikidataId: WORLD_QID });
+  const andes = node(ANDES, "Andes", { displayParentId: WORLD, rootId: WORLD });
+  const child = node(CHILD, "Child", { displayParentId: ANDES, rootId: WORLD });
+  const worldNodes = [pop, rock, world, andes, child];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockVisible({ nodes: worldNodes, edges: [] });
+  });
+
+  const worldOptions = { ...options, worldSubtreeRootWikidataId: WORLD_QID };
+
+  it("draws World collapsed at maximum radius without its descendants", () => {
+    const { result } = renderHook(() => useGenreTreeViewState(worldOptions));
+
+    expect(result.current.worldSubtreeExpanded).toBe(false);
+    expect(result.current.maxRadiusRootId).toBe(WORLD);
+    expect(result.current.displayNodes.map((n) => n.uuid)).toEqual([POP, ROCK, WORLD]);
+    expect(result.current.nodes.map((n) => n.uuid)).toEqual([POP, ROCK, WORLD, ANDES, CHILD]);
+  });
+
+  it("restores the full tree and notifies the host on each manual toggle", () => {
+    const onWorldSubtreeToggle = vi.fn();
+    const { result } = renderHook(() => useGenreTreeViewState({ ...worldOptions, onWorldSubtreeToggle }));
+
+    act(() => result.current.toggleWorldSubtree());
+    expect(result.current.worldSubtreeExpanded).toBe(true);
+    expect(result.current.maxRadiusRootId).toBeNull();
+    expect(result.current.displayNodes).toHaveLength(5);
+    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith(true, { selection: false });
+
+    act(() => result.current.toggleWorldSubtree());
+    expect(result.current.worldSubtreeExpanded).toBe(false);
+    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith(false, { selection: false });
+    expect(onWorldSubtreeToggle).toHaveBeenCalledTimes(2);
+  });
+
+  it("opens when a descendant is selected and stays open until collapsed", () => {
+    const { result, rerender } = renderHook((props: { selected: string | null }) => useGenreTreeViewState({ ...worldOptions, selectedGenreUuid: props.selected }), {
+      initialProps: { selected: null as string | null },
+    });
+    expect(result.current.worldSubtreeExpanded).toBe(false);
+
+    rerender({ selected: CHILD });
+    expect(result.current.worldSubtreeExpanded).toBe(true);
+
+    rerender({ selected: null });
+    expect(result.current.worldSubtreeExpanded).toBe(true);
+  });
+
+  it("reports the selected descendant it hides on collapse", () => {
+    const onWorldSubtreeToggle = vi.fn();
+    const { result } = renderHook(() => useGenreTreeViewState({ ...worldOptions, selectedGenreUuid: CHILD, onWorldSubtreeToggle }));
+
+    act(() => result.current.toggleWorldSubtree());
+    expect(result.current.worldSubtreeExpanded).toBe(false);
+    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith(false, { selection: true });
+  });
+
+  it("does nothing without a World root", () => {
+    const { result } = renderHook(() => useGenreTreeViewState(options));
+
+    expect(result.current.maxRadiusRootId).toBeNull();
+    expect(result.current.hasWorldSubtree).toBe(false);
+    expect(result.current.displayNodes).toEqual(result.current.nodes);
+  });
+});
