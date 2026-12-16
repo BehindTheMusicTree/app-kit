@@ -190,11 +190,11 @@ describe("useGenreTreeViewState world subtree", () => {
     expect(result.current.worldSubtreeExpanded).toBe(true);
     expect(result.current.maxRadiusRootId).toBeNull();
     expect(result.current.displayNodes).toHaveLength(5);
-    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith(true, { selection: false });
+    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith(true, { selection: false, focus: false });
 
     act(() => result.current.toggleWorldSubtree());
     expect(result.current.worldSubtreeExpanded).toBe(false);
-    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith(false, { selection: false });
+    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith(false, { selection: false, focus: false });
     expect(onWorldSubtreeToggle).toHaveBeenCalledTimes(2);
   });
 
@@ -217,7 +217,54 @@ describe("useGenreTreeViewState world subtree", () => {
 
     act(() => result.current.toggleWorldSubtree());
     expect(result.current.worldSubtreeExpanded).toBe(false);
-    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith(false, { selection: true });
+    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith(false, { selection: true, focus: false });
+  });
+
+  it("does not open when only World is selected", () => {
+    const { result } = renderHook(() => useGenreTreeViewState({ ...worldOptions, selectedGenreUuid: WORLD }));
+
+    expect(result.current.worldSubtreeExpanded).toBe(false);
+    expect(result.current.maxRadiusRootId).toBe(WORLD);
+  });
+
+  it("opens when zoomed into World or below, including a zoom link present at mount", () => {
+    const { result, rerender } = renderHook((props: { focus: string | null }) => useGenreTreeViewState({ ...worldOptions, focusGenreUuid: props.focus }), {
+      initialProps: { focus: ANDES as string | null },
+    });
+    expect(result.current.worldSubtreeExpanded).toBe(true);
+
+    rerender({ focus: null });
+    rerender({ focus: WORLD });
+    expect(result.current.worldSubtreeExpanded).toBe(true);
+  });
+
+  it("reports a zoom left on World or below on collapse and does not reopen on the stale zoom", () => {
+    const onWorldSubtreeToggle = vi.fn();
+    const { result, rerender } = renderHook((props: { focus: string | null }) => useGenreTreeViewState({ ...worldOptions, focusGenreUuid: props.focus, onWorldSubtreeToggle }), {
+      initialProps: { focus: CHILD as string | null },
+    });
+
+    act(() => result.current.toggleWorldSubtree());
+    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith(false, { selection: false, focus: true });
+
+    rerender({ focus: CHILD });
+    expect(result.current.worldSubtreeExpanded).toBe(false);
+  });
+
+  it("reports no focus change when the zoom is outside World", () => {
+    const onWorldSubtreeToggle = vi.fn();
+    const { result } = renderHook(() => useGenreTreeViewState({ ...worldOptions, focusGenreUuid: POP, onWorldSubtreeToggle }));
+
+    act(() => result.current.toggleWorldSubtree());
+    expect(onWorldSubtreeToggle).toHaveBeenLastCalledWith(true, { selection: false, focus: false });
+  });
+
+  it("keeps an unaccepted World root and its subtree out of the tree and the control", () => {
+    mockVisible({ nodes: [pop, rock, node(WORLD, "World", { wikidataId: WORLD_QID, isUnacceptedRoot: true }), andes, child] });
+    const { result } = renderHook(() => useGenreTreeViewState(worldOptions));
+
+    expect(result.current.nodes.map((n) => n.uuid)).toEqual([POP, ROCK]);
+    expect(result.current.hasWorldSubtree).toBe(false);
   });
 
   it("does nothing without a World root", () => {

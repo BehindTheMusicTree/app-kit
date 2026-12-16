@@ -27,8 +27,13 @@ export interface UseGenreTreeViewStateOptions<O extends CriteriaOverview = Crite
   criteriaOverviewSchema?: z.ZodType<O, unknown>;
   /** Wikidata identifier of the root that can be collapsed to its maximum radius (e.g. World, Q205049). */
   worldSubtreeRootWikidataId?: string;
-  /** Called on each manual toggle; `selection` is true when collapsing hides the selected node. */
-  onWorldSubtreeToggle?: (expanded: boolean, affected: { selection: boolean }) => void;
+  /** Zoom focus of the wheel (`focusGenreUuid` of `GenreTreeView`); zooming into World or below opens the subtree. */
+  focusGenreUuid?: string | null;
+  /**
+   * Called on each manual toggle. `selection` is true when collapsing hides the selected node; `focus` is true
+   * when collapsing leaves the zoom on World or below it, so the host should reset the zoom.
+   */
+  onWorldSubtreeToggle?: (expanded: boolean, affected: { selection: boolean; focus: boolean }) => void;
 }
 
 export interface UseGenreTreeViewStateResult {
@@ -73,6 +78,7 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
   onSelectedGenreUuidChange,
   criteriaOverviewSchema,
   worldSubtreeRootWikidataId,
+  focusGenreUuid,
   onWorldSubtreeToggle,
 }: UseGenreTreeViewStateOptions<O>): UseGenreTreeViewStateResult {
   const [allowWheelRotation, setAllowWheelRotation] = useState(false);
@@ -104,17 +110,25 @@ export function useGenreTreeViewState<O extends CriteriaOverview = CriteriaOverv
     [nodes, worldSubtreeRootWikidataId, worldSubtreeExpanded],
   );
   const selectedIsWorldDescendant = selectedGenreUuid !== null && worldProjection.descendantUuids.has(selectedGenreUuid);
-  // Adjusting state during render (not in an effect) opens the subtree in the same render as the selection.
-  const [wasSelectedWorldDescendant, setWasSelectedWorldDescendant] = useState(false);
-  if (selectedIsWorldDescendant !== wasSelectedWorldDescendant) {
-    setWasSelectedWorldDescendant(selectedIsWorldDescendant);
-    if (selectedIsWorldDescendant) setWorldSubtreeExpanded(true);
+  // Selecting World alone hides nothing, so only World itself as a zoom target and its descendants open the subtree.
+  const focusInWorldSubtree =
+    focusGenreUuid != null && (focusGenreUuid === worldProjection.rootUuid || worldProjection.descendantUuids.has(focusGenreUuid));
+  const worldTargetActive = selectedIsWorldDescendant || focusInWorldSubtree;
+  // Adjusting state during render (not in an effect) opens the subtree in the same render as the target.
+  // Only the rising edge opens it, so a target left in place by the host does not reopen a collapsed subtree.
+  const [wasWorldTargetActive, setWasWorldTargetActive] = useState(false);
+  if (worldTargetActive !== wasWorldTargetActive) {
+    setWasWorldTargetActive(worldTargetActive);
+    if (worldTargetActive) setWorldSubtreeExpanded(true);
   }
   const toggleWorldSubtree = useCallback(() => {
     const expanded = !worldSubtreeExpanded;
     setWorldSubtreeExpanded(expanded);
-    onWorldSubtreeToggle?.(expanded, { selection: !expanded && selectedIsWorldDescendant });
-  }, [worldSubtreeExpanded, selectedIsWorldDescendant, onWorldSubtreeToggle]);
+    onWorldSubtreeToggle?.(expanded, {
+      selection: !expanded && selectedIsWorldDescendant,
+      focus: !expanded && focusInWorldSubtree,
+    });
+  }, [worldSubtreeExpanded, selectedIsWorldDescendant, focusInWorldSubtree, onWorldSubtreeToggle]);
 
   const selectedNode = useMemo(() => nodes.find((node) => node.uuid === selectedGenreUuid), [nodes, selectedGenreUuid]);
   const selectNode = useCallback((node: { id: string } | null) => {

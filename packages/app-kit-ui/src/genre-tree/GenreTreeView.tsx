@@ -129,7 +129,7 @@ export type GenreTreeViewProps<O extends CriteriaOverview = CriteriaOverview> = 
    */
   worldSubtree?: {
     rootWikidataId: string;
-    onToggle?: (expanded: boolean, affected: { selection: boolean }) => void;
+    onToggle?: (expanded: boolean, affected: { selection: boolean; focus: boolean }) => void;
   };
   /** Optional mobile action inside the search pill; e.g. the host's account menu. */
   searchTrailingAction?: ReactNode;
@@ -305,6 +305,7 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     criteriaOverviewSchema,
     artistUuid,
     worldSubtreeRootWikidataId: worldSubtree?.rootWikidataId,
+    focusGenreUuid: focus.focusGenreUuid,
     onWorldSubtreeToggle: worldSubtree?.onToggle,
   });
 
@@ -469,10 +470,10 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
     selectGenre(toGenreUuid(node.uuid));
   };
 
-  // Mirrors genre-tree-view's isZoomableNode: a node zooms when it has children and at most one pop-side child.
+  // Mirrors genre-tree-view's isZoomableNode over the drawn nodes: a collapsed World has no zoomable children.
   const selectedUuid = selectedNode?.uuid;
   const selectedChildren = selectedUuid
-    ? nodes.filter((node) => node.displayParentId === selectedUuid)
+    ? displayNodes.filter((node) => node.displayParentId === selectedUuid)
     : [];
   const canZoomIn =
     focus.onFocusGenreChange !== undefined &&
