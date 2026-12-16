@@ -18,10 +18,11 @@ import { AUTH_POPUP_TYPE, usePopup } from "./PopupContext";
 export interface ConnectivityErrorPopupRenderers {
   renderAuthPopup: () => ReactNode;
   renderSpotifyOnlyAuthPopup: () => ReactNode;
-  renderInternalErrorPopup: (errorCode: ErrorCode) => ReactNode;
+  /** `onClose` clears the connectivity error, which hides the popup. */
+  renderInternalErrorPopup: (errorCode: ErrorCode, params: { onClose: () => void }) => ReactNode;
   renderSpotifyAuthErrorPopup: (params: { message: string; errorCode: ErrorCode; onClose: () => void }) => ReactNode;
   renderGoogleAuthErrorPopup: (params: { message: string; onClose: () => void }) => ReactNode;
-  renderNetworkErrorPopup: (errorCode: ErrorCode) => ReactNode;
+  renderNetworkErrorPopup: (errorCode: ErrorCode, params: { onClose: () => void }) => ReactNode;
 }
 
 export interface UseConnectivityErrorPopupOptions {
@@ -61,6 +62,7 @@ export function useConnectivityErrorPopup({
     }
 
     const error = connectivityError;
+    const onClose = () => clearConnectivityError();
     const isSpotifyAllowlistOrAuthError =
       error instanceof BackendError &&
       [ErrorCode.BACKEND_SPOTIFY_USER_NOT_IN_ALLOWLIST, ErrorCode.BACKEND_SPOTIFY_AUTHENTICATION_ERROR].includes(
@@ -96,7 +98,7 @@ export function useConnectivityErrorPopup({
         popupType = AUTH_POPUP_TYPE;
       } else if (error instanceof InvalidInputError) {
         console.error("[InvalidInputError]", error.code, error.json);
-        popup = renderer.renderInternalErrorPopup(error.code);
+        popup = renderer.renderInternalErrorPopup(error.code, { onClose });
       } else if (
         routeRequiresSpotify &&
         error instanceof BackendError &&
@@ -127,9 +129,9 @@ export function useConnectivityErrorPopup({
         // AuthRequired reaches here when the route doesn't require a session (e.g. a public
         // reference page) or is the account page, so the AuthPopup branch above didn't fire —
         // an unexpected 401 on those routes still needs to surface, not be dropped silently.
-        popup = renderer.renderInternalErrorPopup(error.code);
+        popup = renderer.renderInternalErrorPopup(error.code, { onClose });
       } else if (error instanceof NetworkError) {
-        popup = renderer.renderNetworkErrorPopup(error.code);
+        popup = renderer.renderNetworkErrorPopup(error.code, { onClose });
       }
 
       if (popup) {
