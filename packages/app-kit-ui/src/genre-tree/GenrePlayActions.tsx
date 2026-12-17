@@ -38,28 +38,31 @@ function PlayIcon({ kind }: { kind: PlayIconKind }) {
 export type GenrePlayDetail = GenreCatalogueCounts | { tracksCount: number };
 
 /** One option per way to scope a genre; a genre without catalogue counts has a single option. */
-function playOptions(detail: GenrePlayDetail): PlayOption[] {
+function playOptions(detail: GenrePlayDetail, isOverview: boolean): PlayOption[] {
   if (!("genreOnlyTracksCount" in detail)) return [{ key: "all", label: "Play", icon: "play", count: detail.tracksCount }];
   const scopes = detail.genreAndSubgenresTracksCount;
   const inclusive = (label: string, icon: PlayIconKind, subgenres: "global" | "regional" | "all"): PlayOption => {
     const selection: GenreMusicSelection = { coverage: "genreAndSubgenres", subgenres };
     return { key: subgenres, label, icon, selection, count: genreMusicCount(detail, selection) };
   };
+  // An overview is a region's umbrella, so it has no genre-only songs to play on their own.
+  const direct: PlayOption[] = isOverview ? [] : [{ key: "direct", label: "Genre", icon: "play", selection: { coverage: "genreOnly" }, count: genreMusicCount(detail, { coverage: "genreOnly" }) }];
   return "global" in scopes
-    ? [inclusive("Global", "tree", "global"), inclusive("Regional", "map", "regional"), inclusive("All", "tree-map", "all")]
-    : [inclusive("All", "map", "all")];
+    ? [...direct, inclusive("Global", "tree", "global"), inclusive("Regional", "map", "regional"), inclusive("All", "tree-map", "all")]
+    : [...direct, inclusive("All", "map", "all")];
 }
 
 type GenrePlayActionsProps = {
   genre: PlayableGenre;
   detail: GenrePlayDetail;
+  isOverview: boolean;
   playback: GenreSelectionPlayback;
 };
 
 /** Play buttons for a genre, each with the number of playable songs it covers; an empty one stays visible but disabled. */
-export default function GenrePlayActions({ genre, detail, playback }: GenrePlayActionsProps) {
+export default function GenrePlayActions({ genre, detail, isOverview, playback }: GenrePlayActionsProps) {
   const { isPlaying, setIsPlaying } = usePlayer();
-  const options = playOptions(detail);
+  const options = playOptions(detail, isOverview);
   return (
     <>
       {options.map((option) => {

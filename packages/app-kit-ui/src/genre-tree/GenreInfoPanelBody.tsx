@@ -23,6 +23,8 @@ export type GenreInfoPanelBodyProps<O extends CriteriaOverview> = {
   genreUuid: GenreUuid;
   /** The genre's play counts; null while they load, so the play actions and the playable state are not read as zero. */
   playDetail: GenrePlayDetail | null;
+  /** Overviews offer no direct "Genre" play, since they hold no genre-only songs of their own. */
+  isOverview: boolean;
   /** Set when the play counts failed to load: the body offers a retry instead of play actions, never zero counts. */
   playUnavailable?: { onRetry: () => void } | null;
   /** The track list's coverage, from the catalogue: known with the detail, before the playable counts load. */
@@ -46,6 +48,7 @@ export function GenreInfoPanelBody<O extends CriteriaOverview>({
   family,
   genreUuid,
   playDetail,
+  isOverview,
   playUnavailable,
   selection,
   wikidataId,
@@ -57,7 +60,7 @@ export function GenreInfoPanelBody<O extends CriteriaOverview>({
 }: GenreInfoPanelBodyProps<O>) {
   const genreName = band.node.name;
   const playActions = playDetail ? (
-    <GenrePlayActions genre={{ uuid: genreUuid, name: genreName }} detail={playDetail} playback={playback} />
+    <GenrePlayActions genre={{ uuid: genreUuid, name: genreName }} detail={playDetail} isOverview={isOverview} playback={playback} />
   ) : playUnavailable ? (
     <>
       <span role="status" className="self-center text-sm">Play counts unavailable</span>

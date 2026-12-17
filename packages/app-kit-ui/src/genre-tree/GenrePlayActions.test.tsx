@@ -35,27 +35,34 @@ describe("GenrePlayActions", () => {
     state.isPlaying = false;
   });
 
-  it("offers three scoped buttons with their counts for a global genre", () => {
-    render(<GenrePlayActions genre={globalGenre} detail={globalDetail} playback={makePlayback()} />);
+  it("offers Genre and three scoped buttons for a global genre", () => {
+    render(<GenrePlayActions genre={globalGenre} detail={globalDetail} isOverview={false} playback={makePlayback()} />);
 
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Genre1",
       "Global6",
       "Regional4",
       "All10",
     ]);
   });
 
-  it("offers only All for a regional genre and disables an empty scope", () => {
-    render(<GenrePlayActions genre={regionalGenre} detail={regionalDetail} playback={makePlayback()} />);
+  it("offers Genre and All for a regional genre and disables an empty Genre", () => {
+    render(<GenrePlayActions genre={regionalGenre} detail={regionalDetail} isOverview={false} playback={makePlayback()} />);
 
-    expect(screen.getAllByRole("button")).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: /Genre/ })).toBeNull();
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Genre0", "All5"]);
+    expect(screen.getByRole("button", { name: /Genre/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /All/ })).toBeEnabled();
+  });
+
+  it("offers only All for a regional overview", () => {
+    render(<GenrePlayActions genre={regionalGenre} detail={regionalDetail} isOverview={true} playback={makePlayback()} />);
+
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["All5"]);
   });
 
   it("plays the chosen scope", () => {
     const playback = makePlayback();
-    render(<GenrePlayActions genre={globalGenre} detail={globalDetail} playback={playback} />);
+    render(<GenrePlayActions genre={globalGenre} detail={globalDetail} isOverview={false} playback={playback} />);
 
     fireEvent.click(screen.getByRole("button", { name: /^Regional/ }));
 
@@ -65,7 +72,7 @@ describe("GenrePlayActions", () => {
   it("turns the current scope into Pause and toggles playback", () => {
     state.isPlaying = true;
     const playback = makePlayback({ uuid: "g1", selectionKey: "genreAndSubgenres,global" });
-    render(<GenrePlayActions genre={globalGenre} detail={globalDetail} playback={playback} />);
+    render(<GenrePlayActions genre={globalGenre} detail={globalDetail} isOverview={false} playback={playback} />);
 
     fireEvent.click(screen.getByRole("button", { name: /Pause/ }));
 
