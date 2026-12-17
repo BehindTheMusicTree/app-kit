@@ -71,7 +71,7 @@ export function useGroupedGenreSelectionCounts(
     getBackendBaseUrl,
     queryKey: [...genreSelectionQueryKeys.groupedCounts(scope, getBackendBaseUrl(), artistUuid), revision],
     queryFn: (fetchBound, { signal }) => fetchBound(
-      genreEndpoints.groupedSelectionCounts(), true, false, { signal }, artistUuid ? { artist: artistUuid } : undefined,
+      genreEndpoints.groupedSelectionCounts(), true, false, { signal }, artistUuid ? { artist: artistUuid } : undefined, false, true,
     ),
     schema: zV1GenresSelectionCountsGroupedRetrieveResponse,
     context: "useGroupedGenreSelectionCounts",
