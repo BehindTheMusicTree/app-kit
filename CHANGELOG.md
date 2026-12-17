@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [48.3.2](https://github.com/BehindTheMusicTree/app-kit/compare/v48.3.1...v48.3.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **genre-tree:** show unavailable play counts with a retry ([#688](https://github.com/BehindTheMusicTree/app-kit/issues/688)) ([726b6e4](https://github.com/BehindTheMusicTree/app-kit/commit/726b6e470196b575b7aafab128c85d9a6fa0aacc))
+
 ## [48.3.1](https://github.com/BehindTheMusicTree/app-kit/compare/v48.3.0...v48.3.1) (2026-12-16)
 
 
