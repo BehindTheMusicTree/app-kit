@@ -53,7 +53,7 @@ export function useGenreSelectionCounts(
     queryKey: genreSelectionQueryKeys.counts(scope, getBackendBaseUrl(), selection),
     queryFn: (fetchBound, { signal }) => {
       if (!selection) throw new Error("Missing genre selection");
-      return fetchBound(genreEndpoints.selectionCounts(), true, false, { signal }, genreSelectionParams(selection));
+      return fetchBound(genreEndpoints.selectionCounts(), true, false, { signal }, genreSelectionParams(selection), false, true);
     },
     schema: zV1GenresSelectionCountsRetrieveResponse,
     context: "useGenreSelectionCounts",
