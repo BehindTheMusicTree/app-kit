@@ -185,6 +185,7 @@ export function useGenreDetailContent<O extends CriteriaOverview>({
         family={<>{family}{!expanded && ancestors}</>}
         genreUuid={detail.uuid as GenreUuid}
         playDetail={playCounts.counts}
+        isOverview={detail.isOverview}
         playUnavailable={playCounts.failed ? { onRetry: playCounts.retry } : null}
         selection={catalogueCounts ? defaultGenreMusicSelection(catalogueCounts) : undefined}
         wikidataId={detail.wikidataId}

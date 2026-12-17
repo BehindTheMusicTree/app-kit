@@ -236,6 +236,13 @@ describe("GenreDetailPanel", () => {
     expect(within(current!).getAllByTestId("region-globe-path").length).toBeGreaterThan(0);
   });
 
+  it("tells the info panel body when the current genre is an overview", () => {
+    useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: { ...detail, isOverview: true } });
+    renderPanel();
+
+    expect(bodyMock).toHaveBeenLastCalledWith(expect.objectContaining({ isOverview: true }));
+  });
+
   it("opens a genre and navigates by genre UUID", () => {
     useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: detail });
     const onSelectGenre = vi.fn();

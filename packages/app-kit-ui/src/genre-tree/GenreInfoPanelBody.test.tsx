@@ -17,11 +17,12 @@ const counts = (direct: number, global: number) => ({
 
 const genreUuid = makeGenreUuid("genre");
 
-function renderPanel(playableCount: number) {
+function renderPanel(playableCount: number, isOverview = false) {
   const play = vi.fn().mockResolvedValue(undefined);
   render(<GenreInfoPanelBody
     family={null}
     genreUuid={genreUuid}
+    isOverview={isOverview}
     playDetail={GenreCatalogueCountsSchema.parse(counts(0, playableCount))}
     scope="reference"
     getBackendBaseUrl={() => "https://backend.example.com"}
@@ -34,6 +35,12 @@ function renderPanel(playableCount: number) {
 describe("GenreInfoPanelBody music populations", () => {
   it("offers a Play button per scope with its playable count, in order", () => {
     renderPanel(139);
+    const names = screen.getAllByRole("button").map((button) => button.textContent);
+    expect(names).toEqual(["Genre0", "Global139", "Regional0", "All139"]);
+  });
+
+  it("offers no direct Genre play for an overview", () => {
+    renderPanel(139, true);
     const names = screen.getAllByRole("button").map((button) => button.textContent);
     expect(names).toEqual(["Global139", "Regional0", "All139"]);
   });
@@ -48,7 +55,7 @@ describe("GenreInfoPanelBody music populations", () => {
 
   it("keeps an empty scope visible but disabled", () => {
     renderPanel(139);
-    expect(screen.queryByRole("button", { name: /^Genre/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /^Genre/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /^Regional/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /^Global139/ })).toBeEnabled();
   });
@@ -63,6 +70,7 @@ describe("GenreInfoPanelBody music populations", () => {
     render(<GenreInfoPanelBody
       family={null}
       genreUuid={genreUuid}
+      isOverview={false}
       playDetail={null}
       playUnavailable={{ onRetry }}
       scope="reference"
@@ -81,6 +89,7 @@ describe("GenreInfoPanelBody music populations", () => {
     render(<GenreInfoPanelBody
       family={null}
       genreUuid={genreUuid}
+      isOverview={false}
       playDetail={null}
       scope="reference"
       getBackendBaseUrl={() => "https://backend.example.com"}
