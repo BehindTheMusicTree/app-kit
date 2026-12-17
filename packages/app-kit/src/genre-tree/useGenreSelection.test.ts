@@ -2,7 +2,7 @@ import { renderHook } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { GenreUuidSchema } from "./schemas/ids";
 import { GenreCatalogueCountsSchema } from "./schemas/genre-music";
-import { useGenreSelectionCounts, useGenreSelectionTree, useGenrePlayCounts, useGroupedGenreSelectionCounts } from "./useGenreSelection";
+import { useGenreSelectionCounts, useGenreSelectionTree, useGenrePlayCounts, useGenrePlayCountsState, useGroupedGenreSelectionCounts } from "./useGenreSelection";
 
 type QueryContext = { signal: AbortSignal };
 const { fetch, session, treeQuery, playbackQuery } = vi.hoisted(() => ({
@@ -102,4 +102,37 @@ it("reports no counts, without throwing, when refetched responses disagree", () 
   const { result } = renderHook(() => useGenrePlayCounts(options, genre, catalogue, artist));
 
   expect(result.current).toBeNull();
+});
+
+it("reports failed play counts as failed, never as zero, and retries only the failed queries", () => {
+  const catalogue = GenreCatalogueCountsSchema.parse({ genreOnlyTracksCount: 2, genreAndSubgenresTracksCount: { all: 6 } });
+  const genreOnlyRefetch = vi.fn();
+  const allRefetch = vi.fn();
+  playbackQuery.mockImplementation((request: { queryKey: unknown[] }) => {
+    const last = request.queryKey.at(-1) as { selection: { coverage: string } } | null;
+    if (last === null) return { data: undefined, isError: false, refetch: vi.fn() };
+    if (last.selection.coverage === "genreOnly") return { data: undefined, isError: true, refetch: genreOnlyRefetch };
+    return { data: { genreId: genre, catalogueCount: 9, playableCount: 3 }, isError: false, refetch: allRefetch };
+  });
+  const { result } = renderHook(() => useGenrePlayCountsState(options, genre, catalogue, artist));
+
+  expect(result.current.counts).toBeNull();
+  expect(result.current.failed).toBe(true);
+  result.current.retry();
+  expect(genreOnlyRefetch).toHaveBeenCalledTimes(1);
+  expect(allRefetch).not.toHaveBeenCalled();
+});
+
+it("reports a valid zero count as a success, not a failure", () => {
+  const catalogue = GenreCatalogueCountsSchema.parse({ genreOnlyTracksCount: 2, genreAndSubgenresTracksCount: { all: 6 } });
+  playbackQuery.mockImplementation((request: { queryKey: unknown[] }) => {
+    const last = request.queryKey.at(-1) as { selection: { coverage: string } } | null;
+    if (last === null) return { data: undefined, isError: false, refetch: vi.fn() };
+    const playableCount = 0;
+    return { data: { genreId: genre, catalogueCount: 9, playableCount }, isError: false, refetch: vi.fn() };
+  });
+  const { result } = renderHook(() => useGenrePlayCountsState(options, genre, catalogue, null));
+
+  expect(result.current.failed).toBe(false);
+  expect(result.current.counts).toEqual({ genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 0 } });
 });

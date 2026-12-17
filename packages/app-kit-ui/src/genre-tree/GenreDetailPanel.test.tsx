@@ -8,7 +8,7 @@ vi.mock("@behindthemusictree/app-kit/genre-tree", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useFetchGenreDetail: () => useFetchGenreDetailMock(),
   useFetchGenreOverview: () => useFetchGenreOverviewMock(),
-  useGenrePlayCounts: (...args: unknown[]) => useGenrePlayCountsMock(...args),
+  useGenrePlayCountsState: (...args: unknown[]) => useGenrePlayCountsMock(...args),
 }));
 vi.mock("./GenreInfoPanelBody", () => ({
   GenreInfoPanelBody: (props: { band: { onZoomIn?: () => void }; family: React.ReactNode }) => {
@@ -74,18 +74,26 @@ describe("GenreDetailPanel", () => {
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
     useFetchGenreDetailMock.mockReturnValue({ status: "success", genre: detail });
     useFetchGenreOverviewMock.mockReturnValue({ data: undefined });
-    useGenrePlayCountsMock.mockReturnValue(null);
+    useGenrePlayCountsMock.mockReturnValue({ counts: null, failed: false, retry: vi.fn() });
   });
 
   it("gives the play actions the playable counts, not the catalogue", () => {
     const playable = { genreOnlyTracksCount: 0, genreAndSubgenresTracksCount: { all: 1 } };
-    useGenrePlayCountsMock.mockReturnValue(playable);
+    useGenrePlayCountsMock.mockReturnValue({ counts: playable, failed: false, retry: vi.fn() });
     renderPanel();
 
     expect(useGenrePlayCountsMock).toHaveBeenCalledWith(
       expect.objectContaining({ scope: "reference" }), franceUuid, detail.catalogue, null,
     );
     expect(bodyMock).toHaveBeenLastCalledWith(expect.objectContaining({ playDetail: playable }));
+  });
+
+  it("offers a retry, not zero counts, when the play counts failed", () => {
+    const retry = vi.fn();
+    useGenrePlayCountsMock.mockReturnValue({ counts: null, failed: true, retry });
+    renderPanel();
+
+    expect(bodyMock).toHaveBeenLastCalledWith(expect.objectContaining({ playDetail: null, playUnavailable: { onRetry: retry } }));
   });
 
   it("gives no play counts while they load, rather than the catalogue", () => {

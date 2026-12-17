@@ -76,7 +76,7 @@ vi.mock("../../../app-kit/src/genre-tree/useVisibleGenres", async (importOrigina
 // providers. Counts are covered in app-kit; here the catalogue stands in for the playable counts.
 vi.mock("../../../app-kit/src/genre-tree/useGenreSelection", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useGenrePlayCounts: (_options: unknown, _genre: unknown, catalogue: unknown) => catalogue,
+  useGenrePlayCountsState: (_options: unknown, _genre: unknown, catalogue: unknown) => ({ counts: catalogue, failed: false, retry: () => {} }),
 }));
 
 vi.mock("../../../app-kit/src/genre-tree/useArtistSearch", () => ({
