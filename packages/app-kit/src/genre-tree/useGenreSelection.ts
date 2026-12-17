@@ -79,19 +79,27 @@ export function useGroupedGenreSelectionCounts(
   });
 }
 
+export interface GenrePlayCountsState {
+  /** Null until every offered coverage has loaded, or while they disagree: never a zero stand-in. */
+  counts: GenreCatalogueCounts | null;
+  /** True when an offered coverage failed without data; the counts are then unavailable, not zero. */
+  failed: boolean;
+  /** Refetches the failed coverages only. */
+  retry: () => void;
+}
+
 /**
  * A genre's playable counts per play coverage, in the shape the play actions take. The catalogue (from the detail)
  * only names which coverages the tree offers; each count is then read from the selection's playable songs, because
- * the catalogue includes songs that cannot play. Null until every offered coverage has loaded: never a zero stand-in.
- * The queries refetch independently, so a render can combine responses from two moments: that mix is reported as
- * null rather than thrown, and the next consistent render restores the counts.
+ * the catalogue includes songs that cannot play. The queries refetch independently, so a render can combine responses
+ * from two moments: that mix is reported as null rather than thrown, and the next consistent render restores the counts.
  */
-export function useGenrePlayCounts(
+export function useGenrePlayCountsState(
   options: GenreSelectionQueryOptions,
   genre: GenreUuid | null,
   catalogue: GenreCatalogueCounts | null,
   artistUuid: string | null,
-): GenreCatalogueCounts | null {
+): GenrePlayCountsState {
   const offered: readonly SubgenreScope[] = catalogue === null
     ? []
     : "global" in catalogue.genreAndSubgenresTracksCount ? ["global", "regional", "all"] : ["all"];
@@ -106,14 +114,29 @@ export function useGenrePlayCounts(
   const all = useGenreSelectionCounts(options, selectionFor(inclusive("all")));
 
   const inclusiveQueries = [["global", global], ["regional", regional], ["all", all]] as const;
-  if (genre === null || catalogue === null || !direct.data || inclusiveQueries.some(([scope, query]) => offered.includes(scope) && !query.data)) return null;
+  const failedQueries = [direct, ...inclusiveQueries.filter(([scope]) => offered.includes(scope)).map(([, query]) => query)]
+    .filter((query) => query.isError && !query.data);
+  const retry = () => failedQueries.forEach((query) => void query.refetch());
+
+  if (genre === null || catalogue === null || !direct.data || inclusiveQueries.some(([scope, query]) => offered.includes(scope) && !query.data)) {
+    return { counts: null, failed: failedQueries.length > 0, retry };
+  }
   const scopes = offered.includes("global")
     ? { global: global.data!.playableCount, regional: regional.data!.playableCount, all: all.data!.playableCount }
     : { all: all.data!.playableCount };
   const counts = GenreCatalogueCountsSchema.safeParse({ genreOnlyTracksCount: direct.data.playableCount, genreAndSubgenresTracksCount: scopes });
   if (!counts.success) {
     console.error("[useGenrePlayCounts] play counts are inconsistent; hiding play actions", counts.error.issues);
-    return null;
+    return { counts: null, failed: false, retry };
   }
-  return counts.data;
+  return { counts: counts.data, failed: false, retry };
+}
+
+export function useGenrePlayCounts(
+  options: GenreSelectionQueryOptions,
+  genre: GenreUuid | null,
+  catalogue: GenreCatalogueCounts | null,
+  artistUuid: string | null,
+): GenreCatalogueCounts | null {
+  return useGenrePlayCountsState(options, genre, catalogue, artistUuid).counts;
 }

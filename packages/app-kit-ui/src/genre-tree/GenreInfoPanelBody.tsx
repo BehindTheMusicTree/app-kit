@@ -1,6 +1,8 @@
 "use client";
 
 import type { ComponentProps, ReactNode } from "react";
+import { RotateCw } from "lucide-react";
+import { ActionButton } from "@behindthemusictree/ui";
 
 import {
   genreMusicCount,
@@ -21,6 +23,8 @@ export type GenreInfoPanelBodyProps<O extends CriteriaOverview> = {
   genreUuid: GenreUuid;
   /** The genre's play counts; null while they load, so the play actions and the playable state are not read as zero. */
   playDetail: GenrePlayDetail | null;
+  /** Set when the play counts failed to load: the body offers a retry instead of play actions, never zero counts. */
+  playUnavailable?: { onRetry: () => void } | null;
   /** The track list's coverage, from the catalogue: known with the detail, before the playable counts load. */
   selection?: GenreDetailExtrasProps<O>["selection"];
   wikidataId?: string | null;
@@ -42,6 +46,7 @@ export function GenreInfoPanelBody<O extends CriteriaOverview>({
   family,
   genreUuid,
   playDetail,
+  playUnavailable,
   selection,
   wikidataId,
   scope,
@@ -53,6 +58,11 @@ export function GenreInfoPanelBody<O extends CriteriaOverview>({
   const genreName = band.node.name;
   const playActions = playDetail ? (
     <GenrePlayActions genre={{ uuid: genreUuid, name: genreName }} detail={playDetail} playback={playback} />
+  ) : playUnavailable ? (
+    <>
+      <span role="status" className="self-center text-sm">Play counts unavailable</span>
+      <ActionButton icon={<RotateCw aria-hidden="true" className="w-5 h-5" />} label="Retry" onClick={playUnavailable.onRetry} />
+    </>
   ) : undefined;
   const playCount = playDetail === null ? null : "genreOnlyTracksCount" in playDetail ? genreMusicCount(playDetail) : playDetail.tracksCount;
   return (

@@ -58,6 +58,24 @@ describe("GenreInfoPanelBody music populations", () => {
     for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
   });
 
+  it("explains unavailable counts and retries them, without zero or play buttons", () => {
+    const onRetry = vi.fn();
+    render(<GenreInfoPanelBody
+      family={null}
+      genreUuid={genreUuid}
+      playDetail={null}
+      playUnavailable={{ onRetry }}
+      scope="reference"
+      getBackendBaseUrl={() => "https://backend.example.com"}
+      playback={{ playing: null, play: vi.fn() }}
+      band={{ node: { id: genreUuid, name: "Detroit Techno", parentId: null, itemCount: 0 } }}
+    />);
+    expect(screen.getByText("Play counts unavailable")).toBeInTheDocument();
+    expect(screen.queryAllByRole("button", { name: /^(Genre|Global|Regional|All)/ })).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
   it("shows no play actions while the counts load", () => {
     const play = vi.fn();
     render(<GenreInfoPanelBody
