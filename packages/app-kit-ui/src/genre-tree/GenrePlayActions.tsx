@@ -40,15 +40,14 @@ export type GenrePlayDetail = GenreCatalogueCounts | { tracksCount: number };
 /** One option per way to scope a genre; a genre without catalogue counts has a single option. */
 function playOptions(detail: GenrePlayDetail): PlayOption[] {
   if (!("genreOnlyTracksCount" in detail)) return [{ key: "all", label: "Play", icon: "play", count: detail.tracksCount }];
-  const direct: PlayOption = { key: "direct", label: "Genre", icon: "play", selection: { coverage: "genreOnly" }, count: genreMusicCount(detail, { coverage: "genreOnly" }) };
   const scopes = detail.genreAndSubgenresTracksCount;
   const inclusive = (label: string, icon: PlayIconKind, subgenres: "global" | "regional" | "all"): PlayOption => {
     const selection: GenreMusicSelection = { coverage: "genreAndSubgenres", subgenres };
     return { key: subgenres, label, icon, selection, count: genreMusicCount(detail, selection) };
   };
   return "global" in scopes
-    ? [direct, inclusive("Global", "tree", "global"), inclusive("Regional", "map", "regional"), inclusive("All", "tree-map", "all")]
-    : [direct, inclusive("All", "map", "all")];
+    ? [inclusive("Global", "tree", "global"), inclusive("Regional", "map", "regional"), inclusive("All", "tree-map", "all")]
+    : [inclusive("All", "map", "all")];
 }
 
 type GenrePlayActionsProps = {

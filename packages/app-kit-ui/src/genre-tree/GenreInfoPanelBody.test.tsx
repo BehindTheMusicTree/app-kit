@@ -35,7 +35,7 @@ describe("GenreInfoPanelBody music populations", () => {
   it("offers a Play button per scope with its playable count, in order", () => {
     renderPanel(139);
     const names = screen.getAllByRole("button").map((button) => button.textContent);
-    expect(names).toEqual(["Genre0", "Global139", "Regional0", "All139"]);
+    expect(names).toEqual(["Global139", "Regional0", "All139"]);
   });
 
   it("plays the clicked scope", () => {
@@ -48,7 +48,7 @@ describe("GenreInfoPanelBody music populations", () => {
 
   it("keeps an empty scope visible but disabled", () => {
     renderPanel(139);
-    expect(screen.getByRole("button", { name: /^Genre/ })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /^Genre/ })).toBeNull();
     expect(screen.getByRole("button", { name: /^Regional/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /^Global139/ })).toBeEnabled();
   });

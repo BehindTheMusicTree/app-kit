@@ -35,22 +35,21 @@ describe("GenrePlayActions", () => {
     state.isPlaying = false;
   });
 
-  it("offers four scoped buttons with their counts for a global genre", () => {
+  it("offers three scoped buttons with their counts for a global genre", () => {
     render(<GenrePlayActions genre={globalGenre} detail={globalDetail} playback={makePlayback()} />);
 
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
-      "Genre1",
       "Global6",
       "Regional4",
       "All10",
     ]);
   });
 
-  it("offers Genre and All for a regional genre and disables an empty scope", () => {
+  it("offers only All for a regional genre and disables an empty scope", () => {
     render(<GenrePlayActions genre={regionalGenre} detail={regionalDetail} playback={makePlayback()} />);
 
-    expect(screen.getAllByRole("button")).toHaveLength(2);
-    expect(screen.getByRole("button", { name: /Genre/ })).toBeDisabled();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /Genre/ })).toBeNull();
     expect(screen.getByRole("button", { name: /All/ })).toBeEnabled();
   });
 
