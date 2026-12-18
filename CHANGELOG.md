@@ -3,6 +3,13 @@
 All notable changes to `@behindthemusictree/app-kit` are documented here; `@behindthemusictree/app-kit-ui` is versioned in lockstep.
 Release Please generates release notes from conventional commit titles.
 
+## [48.4.2](https://github.com/BehindTheMusicTree/app-kit/compare/v48.4.1...v48.4.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **app-kit-ui:** clear the search row under the full mobile sheet ([#698](https://github.com/BehindTheMusicTree/app-kit/issues/698)) ([7c6db67](https://github.com/BehindTheMusicTree/app-kit/commit/7c6db67b6a026188c1378d32592e596b96aac3c8))
+
 ## [48.4.1](https://github.com/BehindTheMusicTree/app-kit/compare/v48.4.0...v48.4.1) (2026-12-17)
 
 
