@@ -5,7 +5,7 @@ import { useIsMutating } from "@tanstack/react-query";
 import { z } from "zod";
 import { Plus } from "lucide-react";
 import { Maximize2, Minimize2 } from "lucide-react";
-import { IconTextButton, IconButton, Button, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
+import { DetailPanelSearchLayout, IconTextButton, IconButton, Button, useObscuredInset, useSheetViewport } from "@behindthemusictree/ui";
 
 import {
   GenreTreeWheelSkeleton,
@@ -697,18 +697,18 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
   );
 
   return (
-    <div
+    <DetailPanelSearchLayout
       data-left-panel={isPanelShown && !isCollapsed ? undefined : "hidden"}
       className={[
         "genre-tree-view relative flex flex-col h-full",
         placement === "regions" && REGIONS_CLASS,
-        placement === "regions" && searchTrailingAction && "max-md:[&:has([data-detail-panel][data-collapsed=false][data-sheet=true]_[aria-label='Resize_panel'][aria-expanded=true])_.actions-container]:top-[max(var(--layout-touch-target),env(safe-area-inset-top))]",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
     >
       <div
+        data-panel-search
         className={`actions-container absolute z-30 flex items-center gap-2 ${
           placement === "regions"
             ? [
@@ -827,6 +827,6 @@ export function GenreTreeView<O extends CriteriaOverview = CriteriaOverview>({
           </GenreOverviewDetailPanel>
         </div>
       </div>
-    </div>
+    </DetailPanelSearchLayout>
   );
 }

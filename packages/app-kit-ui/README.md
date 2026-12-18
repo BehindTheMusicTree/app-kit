@@ -50,5 +50,5 @@ Third-party brand colors (Spotify, Google) stay literal.
   the floating search field from `md`; below `md` it sits under the panel header. Keep photo credits in `content`. Artist and genre panels
   use their overview image as the cover and retain its credits in the body.
 
-Detail-panel covers require `@behindthemusictree/ui` ^0.28.0. Its brand peer requires
+Detail-panel covers require `@behindthemusictree/ui` ^0.30.0. Its brand peer requires
 `@behindthemusictree/brand` ^12.13.0 when the brand stylesheet is used.
