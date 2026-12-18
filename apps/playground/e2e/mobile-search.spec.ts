@@ -61,31 +61,75 @@ async function openJazz(page: Page, width: number) {
   return unexpectedRequests;
 }
 
+async function headerPaddingTop(page: Page) {
+  return page.locator("[data-detail-panel] header").first()
+    .evaluate((el) => getComputedStyle(el).paddingTop);
+}
+
+function centerOf(box: { x: number; y: number; width: number; height: number } | null) {
+  if (!box) throw new Error("search has no bounding box");
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
 for (const width of [390, 639, 640, 767]) {
-  test(`search and account keep the sheet handle clickable at ${width}px`, async ({ page }) => {
+  test(`a full sheet covers the search row and keeps the header compact at ${width}px`, async ({ page }) => {
     const unexpectedRequests = await openJazz(page, width);
     const search = page.getByRole("combobox");
     const account = page.getByRole("button", { name: "Account", exact: true });
     const handle = page.getByRole("button", { name: "Resize panel", exact: true });
+    const close = page.getByRole("button", { name: "Close", exact: true });
     // Below md the name moves to the panel header, so the search stays empty and the header offers Close.
     await expect(page.getByRole("heading", { name: "Jazz", exact: true })).toBeVisible();
-    await expect(search).toBeVisible();
     await expect(search).toHaveValue("");
-    await expect(page.getByRole("button", { name: "Close", exact: true })).toBeVisible();
+    await expect(close).toBeVisible();
     await expect(account).toBeVisible();
     await expect(handle).toHaveAttribute("aria-expanded", "false");
+    const peekPadding = await headerPaddingTop(page);
+    const point = centerOf(await search.boundingBox());
     await handle.click();
     await expect(handle).toHaveAttribute("aria-expanded", "true");
-    // Trial clicks run browser hit testing without changing the expanded sheet.
-    await search.click({ trial: true });
-    await account.click({ trial: true });
+    // The full sheet hides the search row: it is not visible, cannot take focus, and the panel is hit at its former position.
+    await expect(search).toBeHidden();
+    const focused = await page.getByRole("combobox", { includeHidden: true }).evaluate((el) => {
+      (el as HTMLElement).focus();
+      return document.activeElement === el;
+    });
+    expect(focused).toBe(false);
+    expect(await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest("[data-detail-panel]")), point)).toBe(true);
+    expect(await headerPaddingTop(page)).toBe(peekPadding);
+    await expect(close).toBeVisible();
+    await expect(handle).toBeVisible();
     await handle.click();
     await expect(handle).toHaveAttribute("aria-expanded", "false");
+    await expect(search).toBeVisible();
     await account.click();
     await expect(page.getByText("Demo account", { exact: true })).toBeVisible();
     expect(unexpectedRequests).toEqual([]);
   });
 }
+
+test("closing a full sheet restores the search row", async ({ page }) => {
+  const unexpectedRequests = await openJazz(page, 390);
+  const search = page.getByRole("combobox");
+  await page.getByRole("button", { name: "Resize panel", exact: true }).click();
+  await expect(search).toBeHidden();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Jazz", exact: true })).toBeHidden();
+  await expect(search).toBeVisible();
+  expect(unexpectedRequests).toEqual([]);
+});
+
+test("a full sheet gives the search row back when the viewport passes 768px", async ({ page }) => {
+  const unexpectedRequests = await openJazz(page, 390);
+  const search = page.getByRole("combobox");
+  await page.getByRole("button", { name: "Resize panel", exact: true }).click();
+  await expect(search).toBeHidden();
+  await page.setViewportSize({ width: 800, height: 844 });
+  await expect(search).toBeVisible();
+  await expect(search).toHaveValue("Jazz");
+  await expect(page.getByRole("button", { name: "Close panel", exact: true })).toBeVisible();
+  expect(unexpectedRequests).toEqual([]);
+});
 
 test("the selected genre's name stays in the search field from md up", async ({ page }) => {
   const unexpectedRequests = await openJazz(page, 768);

@@ -43,29 +43,32 @@ test("genre cover scrolls beneath interactive search and clears across cached na
     await page.getByRole("button", { name: "Extend panel", exact: true }).click();
     await expect(panel).toHaveAttribute("data-expanded", "true");
   }
-  const searchBefore = await search.boundingBox();
   const coverBefore = await cover.boundingBox();
-  expect(searchBefore).not.toBeNull();
   expect(coverBefore).not.toBeNull();
-  // From md the cover starts behind the search; below md the panel header sits between them.
+  // A full mobile sheet covers the search row; it is checked again once the sheet is reduced.
+  const searchBefore = isMobile ? null : await search.boundingBox();
   if (isMobile) {
-    expect(searchBefore!.y + searchBefore!.height).toBeLessThanOrEqual(coverBefore!.y);
+    await expect(search).toBeHidden();
   } else {
+    expect(searchBefore).not.toBeNull();
+    // From md the cover starts behind the search.
     expect(searchBefore!.y).toBeGreaterThanOrEqual(coverBefore!.y);
     expect(searchBefore!.y + searchBefore!.height).toBeLessThan(coverBefore!.y + coverBefore!.height);
+    await search.click();
+    await expect(search).toBeFocused();
+    await search.press("Escape");
   }
-  await search.click();
-  await expect(search).toBeFocused();
-  await search.press("Escape");
 
   await panel.getByRole("button", { name: "Show more", exact: true }).click();
   await expect(panel.getByRole("button", { name: "Show less", exact: true })).toBeVisible();
   await scroll.evaluate((element) => { element.scrollTop = 150; });
   await expect.poll(() => scroll.evaluate((element) => element.scrollTop)).toBeGreaterThan(100);
   const coverAfter = await cover.boundingBox();
-  const searchAfter = await search.boundingBox();
   expect(coverAfter!.y).toBeLessThan(coverBefore!.y - 100);
-  expect(Math.abs(searchAfter!.y - searchBefore!.y)).toBeLessThan(2);
+  if (searchBefore) {
+    const searchAfter = await search.boundingBox();
+    expect(Math.abs(searchAfter!.y - searchBefore.y)).toBeLessThan(2);
+  }
   await scroll.evaluate((element) => { element.scrollTop = 0; });
   const credit = panel.getByRole("link", { name: "Fixture photographer" });
   await credit.scrollIntoViewIfNeeded();
@@ -109,10 +112,11 @@ test("artist uses the shared cover and keeps its photo credit reachable", async 
     await expect(resize).toHaveAttribute("aria-expanded", "true");
   }
   const box = await cover.boundingBox();
-  const searchBox = await search.boundingBox();
   if (isMobile) {
-    expect(searchBox!.y + searchBox!.height).toBeLessThanOrEqual(box!.y);
+    // A full mobile sheet covers the search row; the credit below stays reachable through the panel.
+    await expect(search).toBeHidden();
   } else {
+    const searchBox = await search.boundingBox();
     expect(searchBox!.y).toBeGreaterThanOrEqual(box!.y);
     expect(searchBox!.y + searchBox!.height).toBeLessThan(box!.y + box!.height);
   }
