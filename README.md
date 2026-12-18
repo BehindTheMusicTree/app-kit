@@ -10,6 +10,16 @@ Two lockstep-versioned packages for BehindTheMusicTree React apps, consumed by
 
 Use app-kit alone to build a different design; add app-kit-ui for the BTMT one.
 
+## Maintenance
+
+Development moved to Grow. The source now lives in
+[`grow-the-music-tree-frontend`](https://github.com/BehindTheMusicTree/grow-the-music-tree-frontend)
+under `packages/app-kit` and `packages/app-kit-ui`, where Grow builds it from its workspace.
+Open issues and pull requests there, not here.
+
+Publishing to npm from this repository is legacy: the published versions (latest `48.4.2`)
+stay available, and no new version is planned from here.
+
 ## app-kit
 
 Published to npm, with a subpath per module (also re-exported from the root):
